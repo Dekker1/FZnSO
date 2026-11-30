@@ -118,6 +118,12 @@ impl DynSolver {
 			.map_err(PyValueError::new_err)
 	}
 
+	/// Set a named option back to the default the solver declares for it.
+	/// Raises `ValueError` if the solver declares no such option.
+	fn option_reset(&mut self, name: &str) -> PyResult<()> {
+		self.inner.option_reset(name).map_err(PyValueError::new_err)
+	}
+
 	/// Run the solver over `model`, calling `on_solution` for each solution and
 	/// `on_message` for each diagnostic. Returns the completion status, or
 	/// raises `RuntimeError` if the solver reports an error.
@@ -133,9 +139,9 @@ impl DynSolver {
 	#[pyo3(signature = (model, on_solution=None, on_message=None, should_stop=None))]
 	fn run(
 		&mut self,
-		// The GIL is *released* for the duration of the search, so that a solver
-		// which reports from its own threads can acquire it; everything that
-		// re-enters Python takes it back with `Python::with_gil`.
+		// The GIL is *released* for the duration of the search, so that a
+		// solver which reports from its own threads can acquire it; everything
+		// that re-enters Python takes it back with `Python::with_gil`.
 		py: Python<'_>,
 		model: &Bound<'_, PyAny>,
 		on_solution: Option<PyObject>,

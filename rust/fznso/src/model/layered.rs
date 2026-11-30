@@ -147,9 +147,9 @@ pub struct OwnedAnnotation {
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum OwnedValue {
-	/// The absent / null value.
+	/// The none value: nothing here.
 	#[default]
-	Absent,
+	None,
 	/// A Boolean value.
 	Bool(bool),
 	/// A 64-bit signed integer value.
@@ -278,7 +278,7 @@ fn list_value(items: &Vec<OwnedValue>) -> FznsoValueRef<'_> {
 impl<'a> From<&'a OwnedValue> for FznsoValueRef<'a> {
 	fn from(val: &'a OwnedValue) -> Self {
 		match val {
-			OwnedValue::Absent => (&()).into(),
+			OwnedValue::None => (&()).into(),
 			OwnedValue::Bool(b) => b.into(),
 			OwnedValue::Int(i) => i.into(),
 			OwnedValue::Float(f) => f.into(),
@@ -295,7 +295,7 @@ impl<'a> From<&'a OwnedValue> for FznsoValueRef<'a> {
 impl From<Value<'_>> for OwnedValue {
 	fn from(value: Value<'_>) -> Self {
 		match value.view() {
-			ValueView::Absent => Self::Absent,
+			ValueView::None => Self::None,
 			ValueView::Bool(b) => Self::Bool(b),
 			ValueView::Constraint(c) => Self::Constraint(c),
 			ValueView::Decision(d) => Self::Decision(d),
@@ -345,7 +345,7 @@ impl LayeredModel {
 	///
 	/// `ty` says what the variable is (see
 	/// [`decision_type`](Model::decision_type)); `domain` says which values it
-	/// may take, and may be [`OwnedValue::Absent`] for a variable with no
+	/// may take, and may be [`OwnedValue::None`] for a variable with no
 	/// explicit domain.
 	///
 	/// # Panics

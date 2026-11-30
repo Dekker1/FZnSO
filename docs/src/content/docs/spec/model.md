@@ -19,7 +19,7 @@ Numbered `0 .. decision_len()`. For each:
 | Accessor | Answers |
 | --- | --- |
 | `decision_type` | The [type](../types-and-values/#types) the variable must take. |
-| `decision_domain` | The values it may take, as a value — or `FznsoValueAbsent` if it has no explicit domain. |
+| `decision_domain` | The values it may take, as a value — or `FznsoValueNone` if it has no explicit domain. |
 | `decision_name` | A name, or an `FznsoStr` with a null `ptr` if it has none. |
 | `decision_defined` | Whether some constraint functionally defines this variable. |
 | `decision_in_solution` | Whether the application may ask a solution for this variable's value. |
@@ -43,7 +43,7 @@ Numbered `0 .. constraint_len()`. For each:
 | --- | --- |
 | `constraint_ident` | The identifier, e.g. `int_lin_le`. Must be one the solver declared in `fznso_<name>_constraint_list`. |
 | `constraint_argument_len` / `constraint_argument` | Its arguments, as values. |
-| `constraint_defines` | The variable this constraint functionally defines, as a value of kind `FznsoValueDecision` — or `FznsoValueAbsent` if it defines none. |
+| `constraint_defines` | The variable this constraint functionally defines, as a value of kind `FznsoValueDecision` — or `FznsoValueNone` if it defines none. |
 | `constraint_annotation_len` / `constraint_annotation` | Its [annotations](#annotations). |
 
 `constraint_defines` and `decision_defined` are two views of the same fact, and a model must keep them consistent: if `constraint_defines(c)` names variable `d`, then `decision_defined(d)` is true.
@@ -56,7 +56,7 @@ A model has at most one objective:
 | Accessor | Answers |
 | --- | --- |
 | `objective_ident` | The strategy's identifier, e.g. `int_minimize` — or a null `ptr` if the model has no objective. |
-| `objective_arg` | Its argument: a variable for `int_minimize`, a list of them for `int_lex_minimize`. |
+| `objective_arg` | Its argument: a variable for `int_minimize`, a list of them for `int_lex_minimize` — or `FznsoValueNone` if the model has no objective. |
 | `objective_annotation_len` / `objective_annotation` | Its [annotations](#annotations). |
 
 With no objective, the solver finds any assignment satisfying the constraints.

@@ -45,7 +45,7 @@
 #include <dlfcn.h>
 #endif
 
-/// Write a type to a stream, as `list of var opt set of int`.
+/// Write a type to a stream, as `list of var set of int`.
 ///
 /// At global scope rather than in `fznso` because `FznsoType` is a C struct
 /// declared there: the global namespace is its only associated one, so this is
@@ -58,9 +58,6 @@ inline std::ostream& operator<<(std::ostream& out, const FznsoType& type) {
 	}
 	if (type.decision) {
 		out << "var ";
-	}
-	if (type.opt) {
-		out << "opt ";
 	}
 	if (type.set_of) {
 		out << "set of ";
@@ -127,7 +124,7 @@ struct Range {
 class Type {
 public:
 	constexpr explicit Type(FznsoTypeBase base)
-		: raw_{false, false, false, false, base} {}
+		: raw_{false, false, false, base} {}
 
 	/// Whether this type is a list of its element type.
 	constexpr Type list(bool list_of) const {
@@ -145,12 +142,6 @@ public:
 	constexpr Type set(bool set_of) const {
 		Type t = *this;
 		t.raw_.set_of = set_of;
-		return t;
-	}
-	/// Whether this type also permits the absent value.
-	constexpr Type opt(bool opt) const {
-		Type t = *this;
-		t.raw_.opt = opt;
 		return t;
 	}
 
@@ -477,7 +468,7 @@ class ValueList;
 
 /// A [`Value`] resolved into its payload.
 ///
-/// `std::monostate` is the absent value. Sets and lists keep borrowing the
+/// `std::monostate` is the none value. Sets and lists keep borrowing the
 /// value they came from rather than being copied out.
 using ValueVariant = std::variant<std::monostate, bool, std::int64_t, double, std::string_view,
                                Decision, Constraint, IntRanges, FloatRanges, ValueList>;
@@ -490,7 +481,7 @@ using ValueVariant = std::variant<std::monostate, bool, std::int64_t, double, st
 /// The converting constructors *borrow* their argument — the value points at it
 /// and reads it back on demand, without copying — so the argument must outlive
 /// the value. This is how a value already held elsewhere is handed across the
-/// interface. A default-constructed value is absent.
+/// interface. A default-constructed value is none.
 ///
 /// A type that decides its shape at runtime is handed over by deriving from
 /// [`ValueSource`] and constructing a `Value` from it. To build an *owned*
@@ -498,7 +489,7 @@ using ValueVariant = std::variant<std::monostate, bool, std::int64_t, double, st
 /// [`OwnedValue`].
 class Value {
 public:
-	/// The absent value.
+	/// The none value.
 	Value();
 	explicit Value(FznsoValueRef raw) : raw_(raw) {}
 
@@ -613,7 +604,7 @@ private:
 
 inline ValueVariant Value::variant() const {
 	switch (kind()) {
-	case FznsoValueAbsent:
+	case FznsoValueNone:
 		return std::monostate{};
 	case FznsoValueBool:
 		return as_bool();
@@ -742,15 +733,15 @@ struct OwnedValue;
 /// It is itself a [`ValueSource`], so a `Value` borrowing it is just
 /// `Value{owned}`.
 struct OwnedValue final : ValueSource {
-	/// The absent value.
-	struct Absent {};
+	/// The none value.
+	struct None {};
 
-	std::variant<Absent, bool, std::int64_t, double, std::string, Decision, Constraint,
+	std::variant<None, bool, std::int64_t, double, std::string, Decision, Constraint,
 	             std::vector<Range<std::int64_t>>, std::vector<Range<double>>,
 	             std::vector<OwnedValue>>
 		payload;
 
-	OwnedValue() : payload(Absent{}) {}
+	OwnedValue() : payload(None{}) {}
 	OwnedValue(bool v) : payload(v) {}
 	OwnedValue(std::int64_t v) : payload(v) {}
 	OwnedValue(double v) : payload(v) {}
@@ -761,12 +752,6 @@ struct OwnedValue final : ValueSource {
 	OwnedValue(std::vector<Range<std::int64_t>> v) : payload(std::move(v)) {}
 	OwnedValue(std::vector<Range<double>> v) : payload(std::move(v)) {}
 	OwnedValue(std::vector<OwnedValue> v) : payload(std::move(v)) {}
-
-	/// An optional value: `std::nullopt` is absent, a present value takes the
-	/// kind of `T`.
-	template <class T>
-	OwnedValue(std::optional<T> v)
-		: OwnedValue(v.has_value() ? OwnedValue{std::move(*v)} : OwnedValue{}) {}
 
 	/// Copy a borrowed [`Value`] into owned storage, recursively.
 	explicit OwnedValue(const Value& value);
@@ -803,7 +788,7 @@ struct OwnedValue final : ValueSource {
 		case 9:
 			return FznsoValueList;
 		default:
-			return FznsoValueAbsent;
+			return FznsoValueNone;
 		}
 	}
 	bool as_bool() const override { return std::get<bool>(payload); }
@@ -879,7 +864,7 @@ inline OwnedValue::OwnedValue(const Value& value) {
 		payload = std::move(items);
 		break;
 	}
-	case FznsoValueAbsent:
+	case FznsoValueNone:
 		break;
 	}
 }
@@ -934,7 +919,7 @@ public:
 	/// The type of a decision variable.
 	///
 	/// What the variable *is*, as opposed to `decision_domain`, which says
-	/// which values it may take: an absent domain is equally a `var bool` and
+	/// which values it may take: a none domain is equally a `var bool` and
 	/// an unbounded `var int`, and an integer range list is equally a `var int`
 	/// and the upper bound of a `var set of int`. Build one with
 	/// [`decision_type`].
@@ -1114,7 +1099,7 @@ public:
 	/// Add a decision variable to the top layer.
 	///
 	/// `type` says what the variable is — build one with [`decision_type`] —
-	/// and `domain` which values it may take, which may be absent.
+	/// and `domain` which values it may take, which may be none.
 	Decision add_decision(FznsoType type, OwnedValue domain,
 	                      std::optional<std::string> name = std::nullopt, bool defined = false,
 	                      bool in_solution = true,
@@ -1327,7 +1312,7 @@ inline FznsoStr from_view(std::string_view s) { return FznsoStr{s.data(), s.size
 	std::abort();
 }
 
-/// A complete value vtable, describing the absent value.
+/// A complete value vtable, describing the none value.
 ///
 /// Every slot is filled: the interface declares them as plain function
 /// pointers, so a null slot is not a valid entry — a consumer in another
@@ -1336,11 +1321,11 @@ inline FznsoStr from_view(std::string_view s) { return FznsoStr{s.data(), s.size
 /// aborting stub instead of being left null.
 ///
 /// Build a value's table by copying this and overriding only the slots that
-/// value actually implements; the absent value is simply the unmodified
+/// value actually implements; the none value is simply the unmodified
 /// default.
 inline FznsoValueMethods default_value_methods() {
 	FznsoValueMethods m{};
-	m.kind = [](const FznsoValue*) { return FznsoValueAbsent; };
+	m.kind = [](const FznsoValue*) { return FznsoValueNone; };
 	m.len = [](const FznsoValue*) -> std::size_t { return 0; };
 	m.as_decision = [](const FznsoValue*) -> FznsoDecisionIdx { value_slot_misuse("as_decision"); };
 	m.as_constraint = [](const FznsoValue*) -> FznsoConstraintIdx {
@@ -1395,8 +1380,8 @@ inline FznsoValueRef constraint_value(Constraint constraint) {
 	                     &table};
 }
 
-/// The absent value, which likewise needs no storage.
-inline FznsoValueRef absent_value() {
+/// The none value, which likewise needs no storage.
+inline FznsoValueRef none_value() {
 	static const FznsoValueMethods table = default_value_methods();
 	return FznsoValueRef{nullptr, &table};
 }
@@ -1480,7 +1465,7 @@ inline FznsoValueRef float_set_value(const std::vector<Range<double>>& ranges) {
 
 } // namespace detail
 
-inline Value::Value() : raw_(detail::absent_value()) {}
+inline Value::Value() : raw_(detail::none_value()) {}
 inline Value::Value(const bool& value) : raw_(detail::bool_value(value)) {}
 inline Value::Value(const std::int64_t& value) : raw_(detail::int_value(value)) {}
 inline Value::Value(const double& value) : raw_(detail::float_value(value)) {}
@@ -1640,7 +1625,7 @@ const FznsoModelMethods& model_methods() {
 		},
 		[](const FznsoModel* m, FznsoConstraintIdx c) noexcept -> FznsoValueRef {
 			std::optional<Decision> defines = model_as<M>(m).M::constraint_defines(Constraint{c});
-			return defines.has_value() ? decision_value(*defines) : absent_value();
+			return defines.has_value() ? decision_value(*defines) : none_value();
 		},
 		[](const FznsoModel* m, FznsoConstraintIdx c) noexcept {
 			return model_as<M>(m).M::constraint_annotation_count(Constraint{c});
@@ -1713,8 +1698,15 @@ public:
 	Value option_get(std::string_view name) const;
 	/// Set a named option. Returns the solver's message on failure.
 	std::optional<std::string> option_set(std::string_view name, const Value& value);
+	/// Set a named option back to the default the solver declares for it.
+	///
+	/// The interface has no reset of its own: the default is already in the
+	/// library's option list, so this reads it there and passes it to
+	/// `option_set`. Returns a message if the solver declares no such option, or
+	/// rejects its own default.
+	std::optional<std::string> option_reset(std::string_view name);
 
-	/// The current value of a named solver-level statistic, or absent if unknown.
+	/// The current value of a named solver-level statistic, or none if unknown.
 	///
 	/// Only statistics the library declares with the `solver` flag set are
 	/// readable here; those carrying only the `solution` flag are read from a
@@ -2101,6 +2093,16 @@ inline std::optional<std::string> DynSolver::option_set(std::string_view name, c
 		return std::nullopt;
 	}
 	return lib_->read_error(handle_);
+}
+
+inline std::optional<std::string> DynSolver::option_reset(std::string_view name) {
+	const FznsoOptionList list = lib_->option_list_();
+	for (std::size_t i = 0; i < list.len; ++i) {
+		if (detail::to_view(list.options[i].ident) == name) {
+			return option_set(name, Value{list.options[i].arg_def});
+		}
+	}
+	return "unknown option `" + std::string{name} + "`";
 }
 
 template <class M, class OnSolution, class OnMessage, class ShouldStop>

@@ -66,9 +66,13 @@ typedef enum FznsoTypeBase {
  */
 typedef enum FznsoValueKind {
   /**
-   * No value is available.
+   * Nothing is here: a variable has no explicit domain, a constraint defines
+   * no variable, a model has no objective, or a lookup by name missed.
+   *
+   * This is never a constraint argument, a list element, a solution
+   * assignment or the value of an option.
    */
-  FznsoValueAbsent,
+  FznsoValueNone,
   /**
    * The value is available using FznsoValueMethods::as_decision.
    */
@@ -190,11 +194,6 @@ typedef struct FznsoType {
    */
   bool set_of;
   /**
-   * Whether the expected type is optional (and can take the value of
-   * FznsoValueKind::FznsoValueAbsent).
-   */
-  bool opt;
-  /**
    * The expected base type of the argument.
    */
   enum FznsoTypeBase base;
@@ -287,7 +286,7 @@ typedef size_t FznsoDecisionIdx;
  *
  * This is the handle least likely to be a pointer at all: a small payload such
  * as a decision index is normally stored *in* the pointer word rather than
- * behind it, and the absent value carries a null. Dispatch on
+ * behind it, and the none value carries a null. Dispatch on
  * FznsoValueMethods::kind and use the accessor it permits; never
  * dereference the handle itself.
  */
@@ -527,7 +526,7 @@ typedef struct FznsoModelMethods {
   /**
    * Retrieve the domain of the given decision.
    *
-   * Note that the value might have FznsoValueKind::FznsoValueAbsent
+   * Note that the value might have FznsoValueKind::FznsoValueNone
    * if the decision variable does not have an explicit domain.
    */
   struct FznsoValueRef (*decision_domain)(const FznsoModel * model, FznsoDecisionIdx decision);
@@ -605,7 +604,7 @@ typedef struct FznsoModelMethods {
    *
    * This function returns a FznsoValue that is either
    * FznsoValueKind::FznsoValueDecision if it defined a decision variable
-   * or FznsoValueKind::FznsoValueAbsent otherwise.
+   * or FznsoValueKind::FznsoValueNone otherwise.
    */
   struct FznsoValueRef (*constraint_defines)(const FznsoModel * model, FznsoConstraintIdx constraint);
   /**
@@ -750,7 +749,7 @@ typedef struct FznsoSolutionMethods {
   struct FznsoValueRef (*value)(const FznsoSolution * data, size_t decision_index);
   /**
    * Returns a statistic the solver makes available about the search so far,
-   * or an absent value for an unknown identifier.
+   * or a none value for an unknown identifier.
    */
   struct FznsoValueRef (*statistic)(const FznsoSolution * data, struct FznsoStr ident);
 } FznsoSolutionMethods;

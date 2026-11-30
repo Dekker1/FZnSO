@@ -11,20 +11,19 @@ Every declaration named here is in the [ABI types reference](../../reference/abi
 
 ## Types
 
-`FznsoType` is a base type plus four independent qualifier flags:
+`FznsoType` is a base type plus three independent qualifier flags:
 
 ```c
 typedef struct FznsoType {
   bool list_of;      // a list of the element type
   bool decision;     // may be, or contain, decision variables
   bool set_of;       // over sets of the base type
-  bool opt;          // may also be the absent value
   FznsoTypeBase base; // Bool, Int, Float or String
 } FznsoType;
 ```
 
-The flags compose, giving sixteen shapes over each of the four base types.
-Written out, qualifiers go outermost first: `list of var opt set of int` is `list_of`, `decision`, `opt`, `set_of` and `FznsoTypeBaseInt` all at once.
+The flags compose, giving eight shapes over each of the four base types.
+Written out, qualifiers go outermost first: `list of var set of int` is `list_of`, `decision`, `set_of` and `FznsoTypeBaseInt` all at once.
 
 `decision` does not mean "this *is* a variable"; it means the position accepts one.
 An argument typed `var int` takes either a decision index or a literal integer, which is why the variables of `int_lin_le` may equally be constants.
@@ -40,7 +39,7 @@ To read one, call `kind()` on its `FznsoValueRef` and then the accessor that ans
 
 | `FznsoValueKind` | Read with | Notes |
 | --- | --- | --- |
-| `FznsoValueAbsent` | — | No value. |
+| `FznsoValueNone` | — | Nothing here. |
 | `FznsoValueBool` | `as_bool` | |
 | `FznsoValueInt` | `as_int` | `int64_t` |
 | `FznsoValueFloat` | `as_float` | `double` |
@@ -51,8 +50,17 @@ To read one, call `kind()` on its `FznsoValueRef` and then the accessor that ans
 | `FznsoValueSetFloat` | `len` + `get_range_float` | See [Sets](#sets) |
 | `FznsoValueList` | `len` + `get_element` | Elements are themselves values |
 
-`FznsoValueAbsent` is not an error.
-Expect it wherever a type has `opt` set, wherever a domain is unconstrained, from an optional argument that was omitted, and from any lookup by name that missed.
+`FznsoValueNone` is not an error, and it is not a value of the problem either: it says that the interface has nothing to hand over.
+Expect it in exactly four places:
+
+- from `decision_domain`, for a variable with no explicit domain;
+- from `constraint_defines`, for a constraint that defines no variable;
+- from `objective_arg`, for a model with no objective;
+- from a lookup by name that missed: an option, a statistic or a solution value the other side did not declare.
+
+It never appears anywhere else.
+A constraint argument, a list element, a solution assignment and the value of an option are never `FznsoValueNone`, and no type admits it.
+In particular there are no optional decision variables and no optional arguments at this boundary: a variable that may not occur is two decisions, its value and a `var bool` saying whether it occurs, and a constraint that takes an argument takes it always.
 
 ### Sets
 

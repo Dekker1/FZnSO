@@ -37,7 +37,7 @@ public:
 
 	/// The value assigned to a decision variable.
 	virtual Value value(Decision decision) const = 0;
-	/// A named statistic for this solution, or absent if unknown.
+	/// A named statistic for this solution, or none if unknown.
 	virtual Value statistic(std::string_view /*name*/) const { return Value{}; }
 };
 
@@ -167,7 +167,7 @@ public:
 	/// receives it. Return `std::nullopt` on success.
 	virtual std::optional<std::string> option_set(std::string_view name, Value value) = 0;
 
-	/// The current value of a named solver-level statistic, or absent if unknown.
+	/// The current value of a named solver-level statistic, or none if unknown.
 	///
 	/// Only statistics this solver declares with the `solver` flag set in
 	/// `statistic_list()` are readable here; statistics carrying only the

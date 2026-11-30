@@ -44,7 +44,7 @@ pub struct ValueList<'a>(Value<'a>);
 ///
 /// fn describe(value: &Value<'_>) -> String {
 ///     match value.view() {
-///         ValueView::Absent => "absent".to_owned(),
+///         ValueView::None => "none".to_owned(),
 ///         ValueView::Bool(b) => format!("{b}"),
 ///         ValueView::Int(i) => format!("{i}"),
 ///         ValueView::Float(f) => format!("{f}"),
@@ -58,12 +58,12 @@ pub struct ValueList<'a>(Value<'a>);
 /// }
 ///
 /// assert_eq!(describe(&(&42_i64).into()), "42");
-/// assert_eq!(describe(&(&()).into()), "absent");
+/// assert_eq!(describe(&(&()).into()), "none");
 /// ```
 #[derive(Clone, Copy, Debug)]
 pub enum ValueView<'a> {
 	/// No value is present.
-	Absent,
+	None,
 	/// A Boolean.
 	Bool(bool),
 	/// A reference to a constraint by index.
@@ -143,7 +143,7 @@ impl<'a> IntRanges<'a> {
 impl<'a> ValueExt<'a> for Value<'a> {
 	fn view(&self) -> ValueView<'a> {
 		match self.kind() {
-			FznsoValueKind::FznsoValueAbsent => ValueView::Absent,
+			FznsoValueKind::FznsoValueNone => ValueView::None,
 			FznsoValueKind::FznsoValueBool => ValueView::Bool(self.get_bool()),
 			FznsoValueKind::FznsoValueConstraint => ValueView::Constraint(self.get_constraint()),
 			FznsoValueKind::FznsoValueDecision => ValueView::Decision(self.get_decision()),
@@ -197,7 +197,7 @@ mod tests {
 	/// Viewing a value must agree with the raw accessors for every kind.
 	#[test]
 	fn value_views() {
-		assert!(matches!(Value::from(&()).view(), ValueView::Absent));
+		assert!(matches!(Value::from(&()).view(), ValueView::None));
 		assert!(matches!(Value::from(&1.5_f64).view(), ValueView::Float(f) if f == 1.5));
 		assert!(matches!(Value::from(&7_i64).view(), ValueView::Int(7)));
 		assert!(matches!(Value::from(true).view(), ValueView::Bool(true)));

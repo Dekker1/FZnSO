@@ -65,7 +65,7 @@ macro_rules! fznso_value_impls {
 			type Error = ();
 
 			fn try_from(value: &FznsoValueRef<'_>) -> Result<Self, Self::Error> {
-				if value.kind() == FznsoValueKind::FznsoValueAbsent {
+				if value.kind() == FznsoValueKind::FznsoValueNone {
 					Ok(None)
 				} else {
 					let val = value.try_into()?;
@@ -78,7 +78,6 @@ macro_rules! fznso_value_impls {
 		$(
 			fznso_value_impls!{vec $t}
 			fznso_value_impls!{opt $t}
-			fznso_value_impls!{vec Option<$t>}
 		)+
 	};
 }
@@ -256,7 +255,6 @@ impl FznsoType {
 			list_of: false,
 			decision: false,
 			set_of: false,
-			opt: false,
 			base,
 		}
 	}
@@ -276,14 +274,9 @@ impl FznsoType {
 	pub const fn set(self, set_of: bool) -> Self {
 		Self { set_of, ..self }
 	}
-
-	/// Whether this type also permits the absent value.
-	pub const fn opt(self, opt: bool) -> Self {
-		Self { opt, ..self }
-	}
 }
 
-/// Writes the type the way the protocol spells one: MiniZinc's `var`, `opt` and
+/// Writes the type the way the protocol spells one: MiniZinc's `var` and
 /// `set of` qualifiers, in that order, over `list of` for a list — the name the
 /// field itself carries, and what the README uses.
 ///
@@ -299,15 +292,12 @@ impl FznsoType {
 /// ```
 impl fmt::Display for FznsoType {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-		// Qualifiers go outermost first: `list of var opt set of int`.
+		// Qualifiers go outermost first: `list of var set of int`.
 		if self.list_of {
 			f.write_str("list of ")?;
 		}
 		if self.decision {
 			f.write_str("var ")?;
-		}
-		if self.opt {
-			f.write_str("opt ")?;
 		}
 		if self.set_of {
 			f.write_str("set of ")?;
@@ -406,11 +396,11 @@ impl<'a> FznsoAnnotationRef<'a> {
 }
 
 impl FznsoValueRef<'static> {
-	/// The absent value.
+	/// The none value.
 	///
 	/// Unlike `(&()).into()`, this can be used in a `const` item, such as the
 	/// default of an option in a solver's option list.
-	pub const fn absent() -> Self {
+	pub const fn none() -> Self {
 		Self {
 			data: FznsoPtr::from_addr(0),
 			methods: Self::FZNSO_DEFAULT_VALUE_METHODS,
@@ -507,9 +497,9 @@ impl<'a> FznsoValueRef<'a> {
 	}
 
 	/// Default [`FznsoValueMethods`] implementation, which can be used for
-	/// absent values or as a base for other value types.
+	/// none values or as a base for other value types.
 	pub const FZNSO_DEFAULT_VALUE_METHODS: &'static FznsoValueMethods = &FznsoValueMethods {
-		kind: Self::absent_kind,
+		kind: Self::none_kind,
 		len: Self::no_call,
 		as_decision: Self::no_call,
 		as_constraint: Self::no_call,
@@ -522,9 +512,9 @@ impl<'a> FznsoValueRef<'a> {
 		get_element: Self::no_call_idx,
 	};
 
-	/// Function that always returns [`FznsoValueKind::FznsoValueAbsent`].
-	extern "C" fn absent_kind(_: FznsoPtr<'_, FznsoValue>) -> FznsoValueKind {
-		FznsoValueKind::FznsoValueAbsent
+	/// Function that always returns [`FznsoValueKind::FznsoValueNone`].
+	extern "C" fn none_kind(_: FznsoPtr<'_, FznsoValue>) -> FznsoValueKind {
+		FznsoValueKind::FznsoValueNone
 	}
 
 	/// Rust call to [`FznsoValueMethods::as_bool`] with the

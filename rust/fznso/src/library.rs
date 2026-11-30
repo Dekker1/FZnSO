@@ -1083,7 +1083,8 @@ impl Library {
 			// SAFETY: guaranteed by the caller.
 			match unsafe { Self::new(&candidate.path) } {
 				Ok(lib) => return Ok(lib),
-				// Another ABI generation may sit in the same directory; keep looking.
+				// Another ABI generation may sit in the same directory; keep
+				// looking.
 				Err(err @ LoadError::AbiMismatch { .. }) => last_mismatch = Some(err),
 				Err(err) => return Err(err),
 			}

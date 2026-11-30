@@ -27,7 +27,7 @@ Everything else is bookkeeping the macros handle.
 
 - **`option_set` and `option_get`** — accept the options you declared, reject the rest with a message.
 - **`run`** — read the model, search, report each solution, return a [status](../../spec/running/#status).
-- **`statistic`** — report the solver-scoped statistics you declared, absent for anything else.
+- **`statistic`** — report the solver-scoped statistics you declared, none for anything else.
 
 ## Reading the model
 
@@ -37,7 +37,7 @@ Ask it what it holds:
 ```rust
 for d in model.decisions() {
     let ty = d.ty();
-    let domain = d.domain();       // absent if the variable has no explicit domain
+    let domain = d.domain();       // none if the variable has no explicit domain
     let wanted = d.in_solution();  // if true, every solution must assign it
 }
 

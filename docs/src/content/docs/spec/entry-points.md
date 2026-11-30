@@ -40,7 +40,7 @@ registry     int_in(var int: x, var set of int: values)
 a solver     int_in(var int: x, set of int: values)
 ```
 
-Narrowing applies to every part of a type (`var int` to `int`, `opt int` to `int`), and is the [type qualifier](../types-and-values/#types) relation read as "accepts fewer things".
+Narrowing applies to every part of a type (`var int` to `int`, `list of var set of int` to `list of set of int`), and is the [type qualifier](../types-and-values/#types) relation read as "accepts fewer things".
 That is still the same constraint, restricted to what the solver's propagator can do — so **the obligation lands on the application**: having read `arg_types`, it must not pass a decision variable where the solver asked for a parameter.
 
 :::caution

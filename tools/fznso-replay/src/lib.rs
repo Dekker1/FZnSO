@@ -14,7 +14,7 @@
 //!
 //! - A call the log has further on is answered from there, and the recorded
 //!   calls before it are skipped. The search stops at the next run.
-//! - A call the log does not have gets an empty answer: an absent value, a
+//! - A call the log does not have gets an empty answer: a none value, a
 //!   successful `option_set`, or an error from `run`.
 //! - A model that differs from the recorded one is described, and the run still
 //!   plays the recorded solutions.

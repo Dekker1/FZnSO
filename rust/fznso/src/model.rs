@@ -395,7 +395,7 @@ pub trait Model {
 	///
 	/// What the variable *is*, as opposed to [`Model::decision_domain`], which
 	/// says which values it may take. `list_of` is always clear and `decision`
-	/// always set, so only `base`, `set_of` and `opt` carry information.
+	/// always set, so only `base` and `set_of` carry information.
 	fn decision_type(&self, decision: DecisionIdx) -> FznsoType;
 
 	// --- Layer primitives ---
@@ -588,7 +588,7 @@ extern "C" fn wrap_constraint_argument_len<M: Model>(
 }
 
 /// Vtable thunk: delegates to [`Model::constraint_defines`], encoding `None`
-/// as the absent value.
+/// as the none value.
 extern "C" fn wrap_constraint_defines<M: Model>(
 	ptr: *const fznso_types::FznsoModel,
 	index: FznsoConstraintIdx,
@@ -1004,7 +1004,6 @@ mod tests {
 				OwnedValue::Bool(false),
 				OwnedValue::String("hello".into()),
 				OwnedValue::List(vec![OwnedValue::Int(1), OwnedValue::Decision(y)]),
-				OwnedValue::Absent,
 			],
 			Some(y),
 			vec![OwnedAnnotation::new(
@@ -1119,7 +1118,6 @@ mod tests {
 		assert_eq!(c.argument(3).get_string(), "hello");
 		assert_eq!(c.argument(4).len(), 2);
 		assert_eq!(c.argument(4).get_element(0).get_int(), 1);
-		assert_eq!(c.argument(5).kind(), FznsoValueKind::FznsoValueAbsent);
 
 		let x = abi.decision(FznsoDecisionIdx(0));
 		assert_eq!(x.name(), Some("x"));

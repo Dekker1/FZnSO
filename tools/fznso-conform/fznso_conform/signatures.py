@@ -29,7 +29,6 @@ def read_type(declared: fznso.Type) -> Type:
         list_of=declared.list_of,
         decision=declared.decision,
         set_of=declared.set_of,
-        opt=declared.opt,
     )
 
 

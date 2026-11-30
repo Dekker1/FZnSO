@@ -167,7 +167,7 @@ FznsoStatus fznso_NAME_solver_run(FznsoSolver *solver,
  * Only valid for statistics named by `fznso_NAME_statistic_list` whose
  * `solver` flag is set; those carrying only the `solution` flag are read from
  * a solution, using `FznsoSolutionMethods::statistic`. An unknown identifier
- * yields a value of kind `FznsoValueAbsent`.
+ * yields a value of kind `FznsoValueNone`.
  *
  * As with `_solver_option_get`, the returned value must stay valid until the
  * next call that can change the solver.

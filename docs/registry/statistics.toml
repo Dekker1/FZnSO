@@ -12,7 +12,7 @@ Each carries a type and two independent flags saying *where* it can be read from
   readable after a run has finished.
 
 At least one flag must be set; both may be.
-An identifier a solver did not declare, or one read from the wrong side, yields `FznsoValueAbsent`
+An identifier a solver did not declare, or one read from the wrong side, yields `FznsoValueNone`
 rather than an error.
 
 Counters are cumulative over the life of the solver instance, across runs, unless a solver documents

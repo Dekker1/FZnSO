@@ -16,8 +16,8 @@
 use std::marker::PhantomData;
 
 use fznso::{
-	Model, Solution, Solver, SolverType, Statistic, StatisticList, Status, Str, Type, TypeBase,
-	Value, ValueExt, ValueView,
+	Model, OptionDef, OptionList, Solution, Solver, SolverType, Statistic, StatisticList, Status,
+	Str, Type, TypeBase, Value, ValueExt, ValueView,
 };
 
 /// The assignment produced by [`ExampleSolver`].
@@ -59,7 +59,6 @@ const INT_STAT: Type = Type {
 	list_of: false,
 	decision: false,
 	set_of: false,
-	opt: false,
 	base: TypeBase::FznsoTypeBaseInt,
 };
 
@@ -82,6 +81,18 @@ const STATS: &[Statistic<'static>] = &[
 		lifetime: PhantomData,
 	},
 ];
+
+/// The default of the `solution_limit` option.
+const DEFAULT_SOLUTION_LIMIT: i64 = 1;
+
+/// The one option this fixture accepts, declared so that a consumer can read
+/// its default back and reset to it.
+const OPTIONS: &[OptionDef<'static>] = &[OptionDef {
+	ident: Str::new("solution_limit"),
+	arg_ty: INT_STAT,
+	arg_def: Value::from_int(&DEFAULT_SOLUTION_LIMIT),
+	lifetime: PhantomData,
+}];
 
 impl Solver for ExampleSolver {
 	type Solution<'s> = ExampleSolution;
@@ -238,8 +249,14 @@ impl Solver for ExampleSolver {
 }
 
 impl SolverType for ExampleSolver {
+	const OPTION_LIST: OptionList<'static> = OptionList {
+		len: OPTIONS.len(),
+		options: OPTIONS.as_ptr(),
+		lifetime: PhantomData,
+	};
 	/// The statistic list is declared so the `solution`/`solver` scope flags
-	/// are exercised; the other capability lists keep their empty default.
+	/// are exercised; the constraint, decision and objective lists keep their
+	/// empty default.
 	const STATISTIC_LIST: StatisticList<'static> = StatisticList {
 		len: STATS.len(),
 		stats: STATS.as_ptr(),
@@ -248,7 +265,7 @@ impl SolverType for ExampleSolver {
 
 	fn new() -> Self {
 		Self {
-			solution_limit: 1,
+			solution_limit: DEFAULT_SOLUTION_LIMIT,
 			runs: 0,
 		}
 	}

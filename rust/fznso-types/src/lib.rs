@@ -216,7 +216,7 @@ pub struct FznsoModelMethods {
 		extern "C" fn(model: FznsoPtr<'_, FznsoModel>, decision: FznsoDecisionIdx) -> FznsoType,
 	/// Retrieve the domain of the given decision.
 	///
-	/// Note that the value might have [`FznsoValueKind::FznsoValueAbsent`]
+	/// Note that the value might have [`FznsoValueKind::FznsoValueNone`]
 	/// if the decision variable does not have an explicit domain.
 	pub decision_domain: extern "C" fn(
 		model: FznsoPtr<'_, FznsoModel>,
@@ -288,7 +288,7 @@ pub struct FznsoModelMethods {
 	///
 	/// This function returns a [`FznsoValue`] that is either
 	/// [`FznsoValueKind::FznsoValueDecision`] if it defined a decision variable
-	/// or [`FznsoValueKind::FznsoValueAbsent`] otherwise.
+	/// or [`FznsoValueKind::FznsoValueNone`] otherwise.
 	pub constraint_defines: extern "C" fn(
 		model: FznsoPtr<'_, FznsoModel>,
 		constraint: FznsoConstraintIdx,
@@ -414,7 +414,7 @@ pub struct FznsoSolutionMethods {
 		decision_index: usize,
 	) -> FznsoValueRef<'_>,
 	/// Returns a statistic the solver makes available about the search so far,
-	/// or an absent value for an unknown identifier.
+	/// or a none value for an unknown identifier.
 	pub statistic: for<'a, 'i> extern "C" fn(
 		data: FznsoPtr<'a, FznsoSolution>,
 		ident: FznsoStr<'i>,
@@ -537,9 +537,6 @@ pub struct FznsoType {
 	pub decision: bool,
 	/// Whether expected type is an set of values of the base type.
 	pub set_of: bool,
-	/// Whether the expected type is optional (and can take the value of
-	/// [`FznsoValueKind::FznsoValueAbsent`]).
-	pub opt: bool,
 	/// The expected base type of the argument.
 	pub base: FznsoTypeBase,
 }
@@ -585,7 +582,7 @@ pub struct FznsoTypeList<'a> {
 ///
 /// This is the handle least likely to be a pointer at all: a small payload such
 /// as a decision index is normally stored *in* the pointer word rather than
-/// behind it, and the absent value carries a null. Dispatch on
+/// behind it, and the none value carries a null. Dispatch on
 /// [`FznsoValueMethods::kind`] and use the accessor it permits; never
 /// dereference the handle itself.
 #[repr(transparent)]
@@ -597,8 +594,12 @@ pub struct FznsoValue(ffi::c_void);
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FznsoValueKind {
-	/// No value is available.
-	FznsoValueAbsent,
+	/// Nothing is here: a variable has no explicit domain, a constraint defines
+	/// no variable, a model has no objective, or a lookup by name missed.
+	///
+	/// This is never a constraint argument, a list element, a solution
+	/// assignment or the value of an option.
+	FznsoValueNone,
 	/// The value is available using [`FznsoValueMethods::as_decision`].
 	FznsoValueDecision,
 	/// The value is available using [`FznsoValueMethods::as_constraint`].
@@ -770,7 +771,7 @@ mod tests {
 		);
 		assert_eq!(
 			FznsoValueRef::from(&()).kind(),
-			FznsoValueKind::FznsoValueAbsent
+			FznsoValueKind::FznsoValueNone
 		);
 	}
 }

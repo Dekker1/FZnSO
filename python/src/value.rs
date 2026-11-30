@@ -103,8 +103,8 @@ impl Type {
 	/// The qualifiers are keyword-only: a bare `True` at a call site would say
 	/// nothing about which one it sets.
 	#[new]
-	#[pyo3(signature = (base, *, list_of=false, decision=false, set_of=false, opt=false))]
-	fn new(base: &str, list_of: bool, decision: bool, set_of: bool, opt: bool) -> PyResult<Self> {
+	#[pyo3(signature = (base, *, list_of=false, decision=false, set_of=false))]
+	fn new(base: &str, list_of: bool, decision: bool, set_of: bool) -> PyResult<Self> {
 		let base = match base {
 			"bool" => FznsoTypeBase::FznsoTypeBaseBool,
 			"int" => FznsoTypeBase::FznsoTypeBaseInt,
@@ -120,8 +120,7 @@ impl Type {
 			ty: FznsoType::new(base)
 				.list(list_of)
 				.decision(decision)
-				.set(set_of)
-				.opt(opt),
+				.set(set_of),
 		})
 	}
 
@@ -150,11 +149,6 @@ impl Type {
 	fn set_of(&self) -> bool {
 		self.ty.set_of
 	}
-	/// Whether this type also permits the absent value.
-	#[getter]
-	fn opt(&self) -> bool {
-		self.ty.opt
-	}
 
 	/// The type the way the protocol spells one, e.g. `var set of int`.
 	fn __str__(&self) -> String {
@@ -169,7 +163,6 @@ impl Type {
 			("list_of", self.ty.list_of),
 			("decision", self.ty.decision),
 			("set_of", self.ty.set_of),
-			("opt", self.ty.opt),
 		] {
 			if set {
 				out += &format!(", {name}=True");
@@ -185,7 +178,7 @@ impl Type {
 /// `int`. A `range` becomes an inclusive integer set; a `list` a value list.
 pub(crate) fn py_to_value(obj: &Bound<'_, PyAny>) -> PyResult<OwnedValue> {
 	if obj.is_none() {
-		return Ok(OwnedValue::Absent);
+		return Ok(OwnedValue::None);
 	}
 	if let Ok(d) = obj.extract::<Decision>() {
 		return Ok(OwnedValue::Decision(FznsoDecisionIdx(d.index)));
@@ -255,7 +248,7 @@ fn range_bounds(obj: &Bound<'_, PyAny>) -> PyResult<(i64, i64, i64)> {
 pub(crate) fn value_to_py(py: Python<'_>, value: &Value<'_>) -> PyResult<PyObject> {
 	use fznso_core::ValueView;
 	Ok(match value.view() {
-		ValueView::Absent => py.None(),
+		ValueView::None => py.None(),
 		ValueView::Bool(b) => b.into_pyobject(py)?.to_owned().unbind().into_any(),
 		ValueView::Int(i) => i.into_pyobject(py)?.unbind().into_any(),
 		ValueView::Float(f) => f.into_pyobject(py)?.unbind().into_any(),
@@ -292,11 +285,11 @@ fn value_object<'py>(py: Python<'py>, data: FznsoPtr<'_, FznsoValue>) -> Bound<'
 }
 
 /// Which FZnSO kind a Python object presents as. Mirrors [`py_to_value`]; an
-/// unsupported object is reported as absent rather than raising here.
+/// unsupported object is reported as none rather than raising here.
 fn classify(obj: &Bound<'_, PyAny>) -> FznsoValueKind {
 	use FznsoValueKind as K;
 	if obj.is_none() {
-		K::FznsoValueAbsent
+		K::FznsoValueNone
 	} else if obj.is_instance_of::<Decision>() {
 		K::FznsoValueDecision
 	} else if obj.is_instance_of::<Constraint>() {
@@ -318,7 +311,7 @@ fn classify(obj: &Bound<'_, PyAny>) -> FznsoValueKind {
 	} else if obj.is_instance_of::<PyList>() {
 		K::FznsoValueList
 	} else {
-		K::FznsoValueAbsent
+		K::FznsoValueNone
 	}
 }
 

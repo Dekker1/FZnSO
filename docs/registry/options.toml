@@ -6,7 +6,8 @@ intro = """
 Options are set and read back through the [solver instance](../../spec/entry-points/#the-solver-instance) entry points; a solver declares the ones it accepts in `fznso_<name>_option_list`, each with a type and a default.
 Setting one it did not declare [fails with a message](../../spec/entry-points/#errors).
 
-Signatures are written `ident: type = default`, where the type is an [`FznsoType`](../../spec/types-and-values/#types) and `absent` is `FznsoValueAbsent`.
+Signatures are written `ident: type = default`, where the type is an [`FznsoType`](../../spec/types-and-values/#types).
+The value of an option is never `FznsoValueNone`: where an option can be "not set", a value of its own type says so.
 """
 
 [[entry]]
@@ -41,10 +42,14 @@ The solver must [report improving solutions in improving order](../../spec/runni
 
 [[entry]]
 ident = "random_seed"
-type = "opt int"
-default = "absent"
-summary = "Seed for the solver's random number generator; absent means the solver chooses."
-notes = "Solvers are encouraged to vary the seed by default, so that repeated runs diversify."
+type = "int"
+default = "0"
+summary = "Seed for the solver's random number generator."
+notes = """
+Zero is a seed like any other, not a request for the solver to choose one.
+A solver is therefore deterministic by default: two runs with the same options, on one thread, search the same way.
+An application that wants repeated runs to diversify sets a different seed for each.
+"""
 
 [[entry]]
 ident = "threads"
@@ -57,12 +62,13 @@ A value above 1 puts the [threading contract](../../spec/threading/) into effect
 
 [[entry]]
 ident = "time_limit"
-type = "opt int"
-default = "absent"
-summary = "Abandon the search after this many milliseconds; absent means no limit."
+type = "int"
+default = "-1"
+summary = "Abandon the search after this many milliseconds; a negative value means no limit."
 notes = """
-Must be positive.
-The type carries no range, so a solver rejects a non-positive value through `option_set` rather than through the type system.
+Every integer is accepted.
+A negative value, of which `-1` is the default, means no limit.
+Zero means the search stops immediately: the run returns without searching.
 
 Prefer this over polling a clock in `should_stop`: a solver told its budget up front can plan around it — a portfolio solver decides from the time remaining whether to keep improving a solution or start proving the one it has optimal — in a way one merely being interrupted cannot.
 """

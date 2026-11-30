@@ -81,7 +81,7 @@ pub trait Solver {
 	/// Only statistics this solver declares with the `solver` flag set in
 	/// [`SolverType::STATISTIC_LIST`] are readable here; statistics carrying
 	/// only the `solution` flag are read from a [`Solution`] instead. An
-	/// unknown name yields the absent value, which is what the default
+	/// unknown name yields the none value, which is what the default
 	/// implementation returns — a solver with no solver-level statistics need
 	/// not override it.
 	fn statistic(&self, name: &str) -> Value<'_> {
@@ -259,6 +259,34 @@ impl DynSolver {
 	/// The options the loaded solver accepts.
 	pub fn option_list(&self) -> OptionList<'_> {
 		self.lib.option_list()
+	}
+
+	/// Set a named option back to the default the solver declares for it.
+	///
+	/// The interface has no reset of its own: the default is already in
+	/// [`option_list`](Self::option_list), so this reads it there and passes it
+	/// to `option_set`. The search is linear in the number of options, which is
+	/// fine for a call made between runs.
+	///
+	/// Returns `Err` if the solver declares no such option, or rejects its own
+	/// default.
+	pub fn option_reset(&mut self, name: &str) -> Result<(), String> {
+		let list = self.lib.option_list();
+		let options = if list.len == 0 || list.options.is_null() {
+			&[]
+		} else {
+			// SAFETY: The solver promises `options` points at `len` option
+			// definitions that live as long as the library.
+			unsafe { std::slice::from_raw_parts(list.options, list.len) }
+		};
+		let default = options
+			.iter()
+			// SAFETY: An option's identifier is valid UTF-8 for as long as the
+			// library is loaded.
+			.find(|o| unsafe { o.ident.as_str() } == Some(name))
+			.map(|o| o.arg_def)
+			.ok_or_else(|| format!("unknown option `{name}`"))?;
+		self.lib.solver_option_set(self.solver, name, default)
 	}
 
 	/// The statistics the loaded solver reports.

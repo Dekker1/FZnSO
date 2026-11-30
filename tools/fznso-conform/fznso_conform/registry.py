@@ -20,7 +20,6 @@ class Type:
     list_of: bool = False
     decision: bool = False
     set_of: bool = False
-    opt: bool = False
 
     def __str__(self) -> str:
         """How the type reads in the registry's own notation."""
@@ -29,8 +28,6 @@ class Type:
             out += "list of "
         if self.decision:
             out += "var "
-        if self.opt:
-            out += "opt "
         if self.set_of:
             out += "set of "
         return out + self.base
@@ -50,7 +47,6 @@ class Type:
             and self.list_of == expected.list_of
             and self.set_of == expected.set_of
             and (self.decision == expected.decision or not self.decision)
-            and (self.opt == expected.opt or not self.opt)
         )
 
 
@@ -71,7 +67,6 @@ def parse_type(spelling: str) -> Type:
     for prefix, name in (
         ("list of ", "list_of"),
         ("var ", "decision"),
-        ("opt ", "opt"),
         ("set of ", "set_of"),
     ):
         if rest.startswith(prefix):

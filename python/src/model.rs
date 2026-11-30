@@ -476,7 +476,7 @@ impl LayeredModel {
 	) -> PyResult<Decision> {
 		let domain = match domain {
 			Some(d) => py_to_value(d)?,
-			None => OwnedValue::Absent,
+			None => OwnedValue::None,
 		};
 		let idx = self.inner.add_decision(
 			ty.ty,
@@ -521,7 +521,7 @@ impl LayeredModel {
 	) -> PyResult<()> {
 		let arg = match argument {
 			Some(a) => py_to_value(&a)?,
-			None => OwnedValue::Absent,
+			None => OwnedValue::None,
 		};
 		self.inner
 			.set_objective(ident, arg, py_to_annotations(annotations)?);

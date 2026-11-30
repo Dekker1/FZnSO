@@ -69,7 +69,7 @@ The application is expected to make the recorded calls in the recorded order, fo
 Where it does not, the replay solver says so on standard error and goes on:
 
 - A call the log holds further on is answered from there, and the recorded calls before it are skipped. The search stops at the next run.
-- A call the log does not hold gets an empty answer: an absent value, a successful `option_set`, or an error from `run`.
+- A call the log does not hold gets an empty answer: a none value, a successful `option_set`, or an error from `run`.
 
 ## Model checks
 
@@ -83,9 +83,8 @@ It does not control the solver's own sources of variation:
 
 - More than one thread. `should_stop` is replayed by the position of the call that first returned `true`, and that position changes between runs.
 - A `time_limit`.
-- An absent `random_seed`, which lets the solver choose one.
 
-To record a session you can replay exactly, set `threads` to 1 and a fixed `random_seed`, and do not rely on a time limit.
+To record a session you can replay exactly, set `threads` to 1, and do not rely on a time limit.
 Replay reports any difference these cause. It does not hide one.
 
 The recorder joins adjacent integer ranges, such as `1..2` and `3..4`, into one range when it copies a set, so the log and the replay hold the joined form.

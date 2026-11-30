@@ -65,12 +65,17 @@ def test_options_round_trip(solver):
     assert solver.option_get("solution_limit") == 1
     solver.option_set("solution_limit", 3)
     assert solver.option_get("solution_limit") == 3
+    solver.option_reset("solution_limit")
+    assert solver.option_get("solution_limit") == 1
+    with pytest.raises(ValueError):
+        solver.option_reset("nope")
+    solver.option_set("solution_limit", 3)
 
 
 def test_solver_statistic(solver):
     # `runs` is declared solver-scoped, so it is read from the solver instance.
     assert solver.statistic("runs") == 0
-    # Unknown, and solution-scoped, statistics are absent here.
+    # Unknown, and solution-scoped, statistics are none here.
     assert solver.statistic("nope") is None
     assert solver.statistic("solutions") is None
 
@@ -360,10 +365,9 @@ def test_types():
     # Every shape the interface can carry is expressible, including the ones no
     # decision variable uses, and every qualifier reads back under the name it
     # was given — so a type can be taken apart and rebuilt.
-    every = fznso.Type("string", list_of=True, decision=True, set_of=True, opt=True)
-    assert (every.base, every.list_of, every.decision, every.set_of, every.opt) == (
+    every = fznso.Type("string", list_of=True, decision=True, set_of=True)
+    assert (every.base, every.list_of, every.decision, every.set_of) == (
         "string",
-        True,
         True,
         True,
         True,
@@ -374,7 +378,6 @@ def test_types():
             list_of=every.list_of,
             decision=every.decision,
             set_of=every.set_of,
-            opt=every.opt,
         )
         == every
     )
@@ -383,16 +386,15 @@ def test_types():
     assert str(VAR_INT) == "var int"
     assert str(fznso.Type("bool", decision=True)) == "var bool"
     assert str(fznso.Type("int", decision=True, set_of=True)) == "var set of int"
-    assert str(fznso.Type("float", decision=True, opt=True)) == "var opt float"
     assert str(fznso.Type("int", list_of=True)) == "list of int"
-    assert str(every) == "list of var opt set of string"
+    assert str(every) == "list of var set of string"
 
     # `repr` stays the expression that rebuilds it.
     assert repr(fznso.Type("int")) == 'Type("int")'
     assert repr(VAR_INT) == 'Type("int", decision=True)'
     assert (
         repr(every)
-        == 'Type("string", list_of=True, decision=True, set_of=True, opt=True)'
+        == 'Type("string", list_of=True, decision=True, set_of=True)'
     )
     assert eval(repr(every), {"Type": fznso.Type}) == every
 
@@ -475,7 +477,10 @@ def test_capability_lists(library):
     assert library.constraint_types() == []
     assert library.decision_types() == []
     assert library.objectives() == []
-    assert library.options() == []
+    options = library.options()
+    assert [(o.ident, o.argument_type, o.default) for o in options] == [
+        ("solution_limit", fznso.Type("int"), 1)
+    ]
 
 
 def test_layer_counts_reach_the_solver(solver):

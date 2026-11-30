@@ -68,7 +68,7 @@ struct Expression final : fznso::ValueSource {
 		case Tag::Array:
 			return FznsoValueList;
 		}
-		return FznsoValueAbsent;
+		return FznsoValueNone;
 	}
 	std::int64_t as_int() const override { return i; }
 	bool as_bool() const override { return b; }
@@ -171,9 +171,6 @@ int main() {
 	check(fznso::to_string(fznso::Type{FznsoTypeBaseInt}.decision(true).set(true)) ==
 	          "var set of int",
 	      "var set of int prints");
-	check(fznso::to_string(fznso::Type{FznsoTypeBaseFloat}.decision(true).opt(true)) ==
-	          "var opt float",
-	      "var opt float prints");
 	check(fznso::to_string(
 			  fznso::Type{FznsoTypeBaseInt}.list(true).decision(true).set(true)) ==
 	          "list of var set of int",
@@ -182,9 +179,9 @@ int main() {
 	// Streaming is the usual way to print one; a `fznso::Type` converts on the
 	// way in, so both spellings reach the same operator.
 	std::ostringstream stream;
-	FznsoType streamed = fznso::Type{FznsoTypeBaseInt}.decision(true).opt(true);
+	FznsoType streamed = fznso::Type{FznsoTypeBaseInt}.decision(true);
 	stream << streamed << " and " << fznso::Type{FznsoTypeBaseBool}.list(true);
-	check(stream.str() == "var opt int and list of bool", "types stream");
+	check(stream.str() == "var int and list of bool", "types stream");
 
 	// Direct conversion of each kind, borrowing the expression's own storage.
 	Expression ei = Expression::integer(-9000000000LL);
@@ -267,7 +264,7 @@ int main() {
 	const std::vector<fznso::Range<std::int64_t>> int_ranges{{1, 2}};
 	const std::vector<fznso::Range<double>> float_ranges{{1.0, 2.0}};
 	const std::vector<std::int64_t> a_list{1, 2};
-	check_complete(fznso::Value{}, "absent vtable complete");
+	check_complete(fznso::Value{}, "none vtable complete");
 	check_complete(fznso::Value{a_bool}, "bool vtable complete");
 	check_complete(fznso::Value{an_int}, "int vtable complete");
 	check_complete(fznso::Value{a_float}, "float vtable complete");

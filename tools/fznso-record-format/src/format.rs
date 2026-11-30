@@ -259,7 +259,7 @@ mod tests {
 	#[test]
 	fn round_trip() {
 		let all_values = OwnedValue::List(vec![
-			OwnedValue::Absent,
+			OwnedValue::None,
 			OwnedValue::Bool(true),
 			OwnedValue::Int(-7),
 			OwnedValue::Float(1.5),
@@ -277,9 +277,7 @@ mod tests {
 			redundant: vec![0],
 			layers: vec![Layer {
 				decisions: vec![Decision {
-					ty: Type::new(TypeBase::FznsoTypeBaseInt)
-						.decision(true)
-						.opt(true),
+					ty: Type::new(TypeBase::FznsoTypeBaseInt).decision(true),
 					domain: OwnedValue::IntSet(RangeList::from(0..=10)),
 					name: Some("x".into()),
 					defined: false,

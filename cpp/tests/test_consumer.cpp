@@ -67,17 +67,24 @@ int main(int argc, char** argv) {
 	      "setting a known option succeeds");
 	check(solver.option_get("solution_limit").as_int() == 3, "solution_limit round trips");
 
+	// A reset reads the declared default from the option list and sets it.
+	check(!solver.option_reset("solution_limit").has_value(), "resetting a known option succeeds");
+	check(solver.option_get("solution_limit").as_int() == 1, "reset restores the default");
+	check(solver.option_reset("no_such_option").has_value(), "unknown option has no default");
+	check(!solver.option_set("solution_limit", fznso::Value{three}).has_value(),
+	      "setting the option again succeeds");
+
 	// An unknown option is reported rather than silently accepted.
 	check(solver.option_set("no_such_option", fznso::Value{three}).has_value(),
 	      "unknown option is rejected");
 
 	// Solver-level statistics are read from the solver instance; a name that is
-	// unknown, or declared solution-only, is absent rather than an error.
+	// unknown, or declared solution-only, is none rather than an error.
 	check(solver.statistic("runs").as_int() == 0, "runs starts at zero");
-	check(solver.statistic("no_such_statistic").kind() == FznsoValueAbsent,
-	      "unknown statistic is absent");
-	check(solver.statistic("solutions").kind() == FznsoValueAbsent,
-	      "solution-only statistic is absent on the solver");
+	check(solver.statistic("no_such_statistic").kind() == FznsoValueNone,
+	      "unknown statistic is none");
+	check(solver.statistic("solutions").kind() == FznsoValueNone,
+	      "solution-only statistic is none on the solver");
 
 	// The declared metadata says where each statistic can be read from.
 	FznsoStatisticList stats = library.statistics();
@@ -155,16 +162,6 @@ int main(int argc, char** argv) {
 	check(std::holds_alternative<fznso::ValueList>(arg.variant()), "argument is a list");
 	check(arg.size() == 3, "list length");
 	check(arg[1].as_int() == 20, "value[] indexes list elements");
-
-	// An optional argument: present takes the value's kind, empty is absent.
-	fznso::LayeredModel opt_model;
-	opt_model.add_constraint("opt_int", {fznso::OwnedValue{std::optional<std::int64_t>{42}},
-	                                     fznso::OwnedValue{std::optional<std::int64_t>{}}});
-	fznso::ModelRefAdapter opt_back{fznso::model_ref(opt_model)};
-	fznso::Value present = opt_back.constraint_argument(fznso::Constraint{0}, 0);
-	fznso::Value empty = opt_back.constraint_argument(fznso::Constraint{0}, 1);
-	check(present.kind() == FznsoValueInt && present.as_int() == 42, "present optional is its value");
-	check(empty.kind() == FznsoValueAbsent, "empty optional is absent");
 
 	// A run can be abandoned part-way: `should_stop` returning true after the
 	// first solution ends the search, and the run reports Incomplete.

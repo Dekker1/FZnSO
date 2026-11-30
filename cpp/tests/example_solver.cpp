@@ -46,6 +46,17 @@ public:
 		return name == "runs" ? fznso::Value{runs_} : fznso::Value{};
 	}
 
+	/// The one option this fixture accepts, declared so that a consumer can read
+	/// its default back and reset to it.
+	static FznsoOptionList option_list() {
+		static const std::int64_t default_limit = 1;
+		static const FznsoOption options[] = {
+			{fznso::str("solution_limit"), fznso::Type{FznsoTypeBaseInt},
+			 fznso::Value{default_limit}.raw()},
+		};
+		return {sizeof(options) / sizeof(options[0]), options};
+	}
+
 	/// One statistic of each scope: `solutions` is read from a solution, `runs`
 	/// from the solver instance. A statistic may also set both flags.
 	static FznsoStatisticList statistic_list() {

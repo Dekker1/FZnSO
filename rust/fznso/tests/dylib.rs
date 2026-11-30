@@ -144,6 +144,21 @@ fn load_and_run_a_dynamic_solver() {
 		.expect("set solution_limit");
 	assert_eq!(solver.option_get("solution_limit").get_int(), 3);
 
+	// A reset reads the declared default from the option list and sets it.
+	solver
+		.option_reset("solution_limit")
+		.expect("reset solution_limit");
+	assert_eq!(solver.option_get("solution_limit").get_int(), 1);
+	assert_eq!(
+		solver
+			.option_reset("no_such_option")
+			.expect_err("unknown option has no default"),
+		"unknown option `no_such_option`"
+	);
+	solver
+		.option_set("solution_limit", (&3_i64).into())
+		.expect("set solution_limit again");
+
 	// An unknown option reports an error, and the message set by the solver's
 	// `option_set` reaches the caller through `read_error`.
 	let error = solver
@@ -156,7 +171,7 @@ fn load_and_run_a_dynamic_solver() {
 	// declared option. There is no re-encoding step left to fail.
 	assert_eq!(
 		solver.option_get("bad\0name").kind(),
-		fznso::ValueKind::FznsoValueAbsent
+		fznso::ValueKind::FznsoValueNone
 	);
 	assert_eq!(
 		solver
@@ -170,12 +185,12 @@ fn load_and_run_a_dynamic_solver() {
 	assert_eq!(solver.statistic("runs").get_int(), 0);
 	assert_eq!(
 		solver.statistic("no_such_statistic").kind(),
-		fznso::ValueKind::FznsoValueAbsent
+		fznso::ValueKind::FznsoValueNone
 	);
 	// `solutions` is declared solution-only, so it does not answer here.
 	assert_eq!(
 		solver.statistic("solutions").kind(),
-		fznso::ValueKind::FznsoValueAbsent
+		fznso::ValueKind::FznsoValueNone
 	);
 
 	// The declared metadata says where each statistic can be read from.
