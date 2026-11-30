@@ -150,8 +150,12 @@ class Harness:
         model.add_string(case.model() + extra)
         return minizinc.Instance(self.solver, model)
 
+    @staticmethod
+    def _assignment(solution: Any, case: Case) -> dict[str, Any]:
+        return {d.name: getattr(solution, d.name) for d in case.decisions}
+
     def _read(self, solution: Any, case: Case) -> tuple[Any, ...]:
-        return tuple(case.key(getattr(solution, d.name)) for d in case.decisions)
+        return case.project(self._assignment(solution, case))
 
     def _all_solutions(self, case: Case, time_limit_ms: int) -> set[tuple[Any, ...]]:
         import datetime
@@ -196,9 +200,15 @@ class Harness:
             if values in found:
                 raise AssertionError(f"{self.solver_id} repeated a solution for {case.name}")
             found.add(values)
+            # A value the constraint does not read is left out of the nogood,
+            # which then excludes every assignment that differs only there.
+            # Excluding the one assignment reported would make the solver
+            # return the same projected solution again with another value.
+            assignment = self._assignment(result.solution, case)
             terms = " /\\ ".join(
-                f"{d.name} = {self._literal(getattr(result.solution, d.name))}"
+                f"{d.name} = {self._literal(assignment[d.name])}"
                 for d in case.decisions
+                if case.reads(d, assignment)
             )
             nogoods += f"constraint not ({terms});\n"
 

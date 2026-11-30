@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -16,11 +16,17 @@ class Decision:
     harness both declares to the solver and enumerates itself. `kind` is the
     MiniZinc type: an `int`, a `bool`, or a `set of int` whose `values` are the
     sets the decision may take.
+
+    `occurs` makes this the value half of an optional pair: it names the `bool`
+    decision that says whether this one occurs. The registry's `_opt`
+    constraints do not read a value whose flag is false, so a solver may
+    report any value there, and `Case.project` leaves it out of the comparison.
     """
 
     name: str
     values: Sequence[Any]
     kind: str = "int"
+    occurs: str | None = None
 
     def declaration(self) -> str:
         if self.kind == "bool":
@@ -78,11 +84,27 @@ class Case:
 
     def expected(self) -> set[tuple[Any, ...]]:
         """Every assignment the Python meaning allows."""
-        return {
-            tuple(self.key(a[d.name]) for d in self.decisions)
-            for a in self.assignments()
-            if self.holds(a)
-        }
+        return {self.project(a) for a in self.assignments() if self.holds(a)}
+
+    def reads(self, decision: Decision, assignment: Mapping[str, Any]) -> bool:
+        """Whether the constraint reads `decision` under `assignment`.
+
+        It does not read the value of an optional pair whose flag is false.
+        """
+        return decision.occurs is None or bool(assignment[decision.occurs])
+
+    def project(self, assignment: Mapping[str, Any]) -> tuple[Any, ...]:
+        """An assignment as the constraint sees it.
+
+        A value the constraint does not read becomes `None`, so two assignments
+        that differ only there compare equal. Without this, a solver that
+        reports one value for an absent variable and the meaning that allows
+        every value would disagree about a constraint they agree on.
+        """
+        return tuple(
+            self.key(assignment[d.name]) if self.reads(d, assignment) else None
+            for d in self.decisions
+        )
 
     def assignments(self) -> Iterator[dict[str, Any]]:
         for combination in itertools.product(*(d.values for d in self.decisions)):
