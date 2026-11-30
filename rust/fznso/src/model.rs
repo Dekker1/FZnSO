@@ -3,9 +3,10 @@
 
 /// [`ModelRefAdapter`]: wraps an ABI [`FznsoModelRef`] as a [`Model`].
 pub(crate) mod adapter;
-/// [`Model`] implementation for `flatzinc_serde::FlatZinc`.
+/// [`FlatZincModel`](flatzinc::FlatZincModel): a `flatzinc_serde::FlatZinc`
+/// instance as a [`Model`].
 #[cfg(feature = "flatzinc-serde")]
-mod flatzinc;
+pub(crate) mod flatzinc;
 /// [`LayeredModel`](layered::LayeredModel): in-memory layered [`Model`]
 /// implementation.
 pub(crate) mod layered;

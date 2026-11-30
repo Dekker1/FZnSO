@@ -276,6 +276,8 @@ use fznso_types::{
 };
 pub use rangelist::RangeList;
 
+#[cfg(feature = "flatzinc-serde")]
+pub use crate::model::flatzinc::FlatZincModel;
 pub use crate::{
 	library::{Discovered, Library, LoadError},
 	model::{
