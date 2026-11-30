@@ -33,11 +33,25 @@ definition = '\forall t : \sum_{i \,:\, start_i \leq t < start_i + duration_i} r
 notes = "`start`, `duration` and `resource` must have equal length. Durations and resource requirements must be non-negative."
 
 [[entry]]
+ident = "int_cumulative_opt"
+args = ["list of var int: start", "list of var bool: start_occurs", "list of var int: duration", "list of var int: resource", "var int: capacity"]
+summary = "As int_cumulative, over the tasks that occur."
+definition = '\forall t : \sum_{i \,:\, start_occurs_i \,\wedge\, start_i \leq t < start_i + duration_i} resource_i \;\leq\; capacity'
+notes = "A task that does not occur consumes nothing, whatever its duration and resource requirement."
+
+[[entry]]
 ident = "int_cumulatives"
 args = ["list of var int: start", "list of var int: duration", "list of var int: resource", "list of var int: machine", "list of var int: capacity", "int: capacity_offset", "bool: is_upper_bound"]
 summary = "As int_cumulative, but each task runs on one of several machines, each with its own capacity."
 notes = "`capacity` is numbered from `capacity_offset`, the lowest machine number. With `is_upper_bound` false the capacities are lower bounds instead, and the inequality reverses. The bound binds only at times when some task occupies the machine, which is what makes the lower bound usable."
 definition = '\forall m, t : \left( \exists i : machine_i = m \wedge start_i \leq t < start_i + duration_i \right) \rightarrow \sum_{i \,:\, machine_i = m \,\wedge\, start_i \leq t < start_i + duration_i} resource_i \;\leq\; capacity_{m - capacity_offset + 1}'
+
+[[entry]]
+ident = "int_cumulatives_opt"
+args = ["list of var int: start", "list of var bool: start_occurs", "list of var int: duration", "list of var int: resource", "list of var int: machine", "list of var int: capacity", "int: capacity_offset", "bool: is_upper_bound"]
+summary = "As int_cumulatives, over the tasks that occur."
+definition = '\forall m, t : \left( \exists i : start_occurs_i \wedge machine_i = m \wedge start_i \leq t < start_i + duration_i \right) \rightarrow \sum_{i \,:\, start_occurs_i \,\wedge\, machine_i = m \,\wedge\, start_i \leq t < start_i + duration_i} resource_i \;\leq\; capacity_{m - capacity_offset + 1}'
+notes = "A task that does not occur occupies no machine. With `is_upper_bound` false the inequality reverses, as in `int_cumulatives`."
 
 [[entry]]
 ident = "int_disjunctive"
@@ -47,11 +61,25 @@ definition = '\forall i < j : start_i + duration_i \leq start_j \;\vee\; start_j
 notes = "Zero-duration tasks may coincide with anything. Use `int_disjunctive_strict` to forbid that."
 
 [[entry]]
+ident = "int_disjunctive_opt"
+args = ["list of var int: start", "list of var bool: start_occurs", "list of var int: duration"]
+summary = "No two tasks that occur overlap in time."
+definition = '\forall i < j : \neg start_occurs_i \;\vee\; \neg start_occurs_j \;\vee\; duration_i = 0 \;\vee\; duration_j = 0 \;\vee\; start_i + duration_i \leq start_j \;\vee\; start_j + duration_j \leq start_i'
+notes = "A zero-duration task may coincide with anything, which the definition states. Use `int_disjunctive_strict_opt` to forbid that."
+
+[[entry]]
 ident = "int_disjunctive_strict"
 args = ["list of var int: start", "list of var int: duration"]
 summary = "No two tasks overlap, and a zero-duration task may not fall inside another task."
 definition = '\forall i < j : start_i + duration_i \leq start_j \;\vee\; start_j + duration_j \leq start_i'
 notes = "Differs from `int_disjunctive` only for zero-duration tasks, which here must still be separated."
+
+[[entry]]
+ident = "int_disjunctive_strict_opt"
+args = ["list of var int: start", "list of var bool: start_occurs", "list of var int: duration"]
+summary = "No two tasks that occur overlap, and a zero-duration task that occurs may not fall inside another."
+definition = '\forall i < j : \neg start_occurs_i \;\vee\; \neg start_occurs_j \;\vee\; start_i + duration_i \leq start_j \;\vee\; start_j + duration_j \leq start_i'
+notes = "Differs from `int_disjunctive_opt` only for zero-duration tasks, which here must still be separated."
 
 # ---------------------------------------------------------------------------
 # Bin packing
@@ -66,12 +94,27 @@ definition = '\left( \forall i : offset \leq bin_i \leq offset + \lvert capacity
 notes = "`bin` and `weight` must have equal length, and weights must be non-negative. A single shared capacity is this constraint with a constant array."
 
 [[entry]]
+ident = "int_bin_packing_opt"
+args = ["list of var int: bin", "list of var bool: bin_occurs", "list of int: weight", "list of int: capacity", "int: offset"]
+summary = "As int_bin_packing, over the items that occur."
+definition = '\left( \forall i : bin_occurs_i \rightarrow offset \leq bin_i \leq offset + \lvert capacity \rvert - 1 \right) \;\wedge\; \forall b : \sum_{i \,:\, bin_occurs_i \,\wedge\, bin_i = b} weight_i \;\leq\; capacity_{b - offset + 1}'
+notes = "An item that does not occur is in no bin."
+
+[[entry]]
 ident = "int_bin_packing_load"
 args = ["list of var int: bin", "list of int: weight", "list of var int: load", "int: offset"]
 functional = true
 summary = "Each bin's load variable holds the total weight assigned to that bin."
 definition = '\left( \forall i : offset \leq bin_i \leq offset + \lvert load \rvert - 1 \right) \;\wedge\; \forall b : load_{b - offset + 1} = \sum_{i \,:\, bin_i = b} weight_i'
 notes = "`load` is numbered from `offset`, the lowest bin number. Makes the loads available to the rest of the model, so they can be bounded or optimised."
+
+[[entry]]
+ident = "int_bin_packing_load_opt"
+args = ["list of var int: bin", "list of var bool: bin_occurs", "list of int: weight", "list of var int: load", "int: offset"]
+functional = true
+summary = "As int_bin_packing_load, over the items that occur."
+definition = '\left( \forall i : bin_occurs_i \rightarrow offset \leq bin_i \leq offset + \lvert load \rvert - 1 \right) \;\wedge\; \forall b : load_{b - offset + 1} = \sum_{i \,:\, bin_occurs_i \,\wedge\, bin_i = b} weight_i'
+notes = "An item that does not occur adds to no load."
 
 [[entry]]
 ident = "int_knapsack"

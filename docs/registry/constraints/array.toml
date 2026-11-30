@@ -99,11 +99,27 @@ definition = '\forall i : \left( conditions_i \wedge \forall j < i : \neg condit
 notes = "`conditions` and `values` must have equal length. With no condition holding the result is unconstrained; an `else` branch is a final condition fixed to true."
 
 [[entry]]
+ident = "int_if_then_else_opt"
+args = ["list of var bool: conditions", "list of var int: values", "list of var bool: values_occurs", "var int: result", "var bool: result_occurs"]
+functional = true
+summary = "The result agrees with the value whose condition is the first that holds: it occurs exactly when that value does, and then equals it."
+definition = '\forall i : \left( conditions_i \wedge \forall j < i : \neg conditions_j \right) \rightarrow \left( \left( result_occurs \leftrightarrow values_occurs_i \right) \wedge \left( result_occurs \rightarrow result = values_i \right) \right)'
+notes = "`conditions`, `values` and `values_occurs` must have equal length. With no condition holding, `result` and `result_occurs` are unconstrained."
+
+[[entry]]
 ident = "bool_if_then_else"
 args = ["list of var bool: conditions", "list of var bool: values", "var bool: result"]
 functional = true
 summary = "The result takes the value whose condition is the first that holds."
 definition = '\forall i : \left( conditions_i \wedge \forall j < i : \neg conditions_j \right) \rightarrow result \leftrightarrow values_i'
+
+[[entry]]
+ident = "bool_if_then_else_opt"
+args = ["list of var bool: conditions", "list of var bool: values", "list of var bool: values_occurs", "var bool: result", "var bool: result_occurs"]
+functional = true
+summary = "The result agrees with the value whose condition is the first that holds: it occurs exactly when that value does, and then equals it."
+definition = '\forall i : \left( conditions_i \wedge \forall j < i : \neg conditions_j \right) \rightarrow \left( \left( result_occurs \leftrightarrow values_occurs_i \right) \wedge \left( result_occurs \rightarrow result = values_i \right) \right)'
+notes = "`conditions`, `values` and `values_occurs` must have equal length. With no condition holding, `result` and `result_occurs` are unconstrained."
 
 [[entry]]
 ident = "float_if_then_else"
@@ -113,11 +129,27 @@ summary = "The result takes the value whose condition is the first that holds."
 definition = '\forall i : \left( conditions_i \wedge \forall j < i : \neg conditions_j \right) \rightarrow result = values_i'
 
 [[entry]]
+ident = "float_if_then_else_opt"
+args = ["list of var bool: conditions", "list of var float: values", "list of var bool: values_occurs", "var float: result", "var bool: result_occurs"]
+functional = true
+summary = "The result agrees with the value whose condition is the first that holds: it occurs exactly when that value does, and then equals it."
+definition = '\forall i : \left( conditions_i \wedge \forall j < i : \neg conditions_j \right) \rightarrow \left( \left( result_occurs \leftrightarrow values_occurs_i \right) \wedge \left( result_occurs \rightarrow result = values_i \right) \right)'
+notes = "`conditions`, `values` and `values_occurs` must have equal length. With no condition holding, `result` and `result_occurs` are unconstrained."
+
+[[entry]]
 ident = "set_of_int_if_then_else"
 args = ["list of var bool: conditions", "list of var set of int: values", "var set of int: result"]
 functional = true
 summary = "The result takes the value whose condition is the first that holds."
 definition = '\forall i : \left( conditions_i \wedge \forall j < i : \neg conditions_j \right) \rightarrow result = values_i'
+
+[[entry]]
+ident = "set_of_int_if_then_else_opt"
+args = ["list of var bool: conditions", "list of var set of int: values", "list of var bool: values_occurs", "var set of int: result", "var bool: result_occurs"]
+functional = true
+summary = "The result agrees with the value whose condition is the first that holds: it occurs exactly when that value does, and then equals it."
+definition = '\forall i : \left( conditions_i \wedge \forall j < i : \neg conditions_j \right) \rightarrow \left( \left( result_occurs \leftrightarrow values_occurs_i \right) \wedge \left( result_occurs \rightarrow result = values_i \right) \right)'
+notes = "`conditions`, `values` and `values_occurs` must have equal length. With no condition holding, `result` and `result_occurs` are unconstrained."
 
 # ---------------------------------------------------------------------------
 # Extrema
@@ -162,12 +194,28 @@ definition = 'xs_{index - offset + 1} = \max_{j} xs_j \;\wedge\; \forall j < ind
 notes = "`xs` must be non-empty. `index` is given in the caller's numbering, which starts at `offset`. Ties resolve to the lowest index, so the result is unique."
 
 [[entry]]
+ident = "int_array_arg_max_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs", "int: offset", "var int: index"]
+functional = true
+summary = "The index holds the position of a largest element that occurs, choosing the first on a tie."
+definition = '\left( \left( \forall j : \neg xs_occurs_j \right) \rightarrow index = offset \right) \;\wedge\; \forall j : xs_occurs_{j - offset + 1} \rightarrow \left( xs_occurs_{index - offset + 1} \wedge xs_{j - offset + 1} \leq xs_{index - offset + 1} \wedge \left( j < index \rightarrow xs_{j - offset + 1} < xs_{index - offset + 1} \right) \right)'
+notes = "With no element occurring, `index` is `offset`, the first position. `index` is given in the caller's numbering, which starts at `offset`."
+
+[[entry]]
 ident = "int_array_arg_min"
 args = ["list of var int: xs", "int: offset", "var int: index"]
 functional = true
 summary = "The index holds the position of a smallest element, choosing the first on a tie."
 definition = 'xs_{index - offset + 1} = \min_{j} xs_j \;\wedge\; \forall j < index : xs_{j - offset + 1} > xs_{index - offset + 1}'
 notes = "`xs` must be non-empty. `index` is given in the caller's numbering, which starts at `offset`."
+
+[[entry]]
+ident = "int_array_arg_min_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs", "int: offset", "var int: index"]
+functional = true
+summary = "The index holds the position of a smallest element that occurs, choosing the first on a tie."
+definition = '\left( \left( \forall j : \neg xs_occurs_j \right) \rightarrow index = offset \right) \;\wedge\; \forall j : xs_occurs_{j - offset + 1} \rightarrow \left( xs_occurs_{index - offset + 1} \wedge xs_{j - offset + 1} \geq xs_{index - offset + 1} \wedge \left( j < index \rightarrow xs_{j - offset + 1} > xs_{index - offset + 1} \right) \right)'
+notes = "With no element occurring, `index` is `offset`, the first position. `index` is given in the caller's numbering, which starts at `offset`."
 
 [[entry]]
 ident = "bool_array_arg_max"
@@ -178,12 +226,28 @@ definition = '\left( xs_{index - offset + 1} \leftrightarrow \exists j : xs_j \r
 notes = "`index` is given in the caller's numbering, which starts at `offset`. This is the integer argument extremum over `false < true`: when no element holds, the extreme value is the other one and the lowest position wins."
 
 [[entry]]
+ident = "bool_array_arg_max_opt"
+args = ["list of var bool: xs", "list of var bool: xs_occurs", "int: offset", "var int: index"]
+functional = true
+summary = "The index holds the position of a largest element that occurs, choosing the first on a tie."
+definition = '\left( \left( \forall j : \neg xs_occurs_j \right) \rightarrow index = offset \right) \;\wedge\; \forall j : xs_occurs_{j - offset + 1} \rightarrow \left( xs_occurs_{index - offset + 1} \wedge xs_{j - offset + 1} \leq xs_{index - offset + 1} \wedge \left( j < index \rightarrow xs_{j - offset + 1} < xs_{index - offset + 1} \right) \right)'
+notes = "With no element occurring, `index` is `offset`, the first position. `index` is given in the caller's numbering, which starts at `offset`. The order takes false below true."
+
+[[entry]]
 ident = "bool_array_arg_min"
 args = ["list of var bool: xs", "int: offset", "var int: index"]
 functional = true
 summary = "The index holds the position of the first element that does not hold, or the first position when all of them do."
 definition = '\left( \neg xs_{index - offset + 1} \leftrightarrow \exists j : \neg xs_j \right) \;\wedge\; \forall j < index : xs_{j - offset + 1}'
 notes = "`index` is given in the caller's numbering, which starts at `offset`. This is the integer argument extremum over `false < true`: when no element does not hold, the extreme value is the other one and the lowest position wins."
+
+[[entry]]
+ident = "bool_array_arg_min_opt"
+args = ["list of var bool: xs", "list of var bool: xs_occurs", "int: offset", "var int: index"]
+functional = true
+summary = "The index holds the position of a smallest element that occurs, choosing the first on a tie."
+definition = '\left( \left( \forall j : \neg xs_occurs_j \right) \rightarrow index = offset \right) \;\wedge\; \forall j : xs_occurs_{j - offset + 1} \rightarrow \left( xs_occurs_{index - offset + 1} \wedge xs_{j - offset + 1} \geq xs_{index - offset + 1} \wedge \left( j < index \rightarrow xs_{j - offset + 1} > xs_{index - offset + 1} \right) \right)'
+notes = "With no element occurring, `index` is `offset`, the first position. `index` is given in the caller's numbering, which starts at `offset`. The order takes false below true."
 
 [[entry]]
 ident = "float_array_arg_max"
@@ -193,11 +257,27 @@ summary = "The index holds the position of a largest element, choosing the first
 definition = 'xs_{index - offset + 1} = \max_{j} xs_j \;\wedge\; \forall j < index : xs_{j - offset + 1} < xs_{index - offset + 1}'
 
 [[entry]]
+ident = "float_array_arg_max_opt"
+args = ["list of var float: xs", "list of var bool: xs_occurs", "int: offset", "var int: index"]
+functional = true
+summary = "The index holds the position of a largest element that occurs, choosing the first on a tie."
+definition = '\left( \left( \forall j : \neg xs_occurs_j \right) \rightarrow index = offset \right) \;\wedge\; \forall j : xs_occurs_{j - offset + 1} \rightarrow \left( xs_occurs_{index - offset + 1} \wedge xs_{j - offset + 1} \leq xs_{index - offset + 1} \wedge \left( j < index \rightarrow xs_{j - offset + 1} < xs_{index - offset + 1} \right) \right)'
+notes = "With no element occurring, `index` is `offset`, the first position. `index` is given in the caller's numbering, which starts at `offset`."
+
+[[entry]]
 ident = "float_array_arg_min"
 args = ["list of var float: xs", "int: offset", "var int: index"]
 functional = true
 summary = "The index holds the position of a smallest element, choosing the first on a tie."
 definition = 'xs_{index - offset + 1} = \min_{j} xs_j \;\wedge\; \forall j < index : xs_{j - offset + 1} > xs_{index - offset + 1}'
+
+[[entry]]
+ident = "float_array_arg_min_opt"
+args = ["list of var float: xs", "list of var bool: xs_occurs", "int: offset", "var int: index"]
+functional = true
+summary = "The index holds the position of a smallest element that occurs, choosing the first on a tie."
+definition = '\left( \left( \forall j : \neg xs_occurs_j \right) \rightarrow index = offset \right) \;\wedge\; \forall j : xs_occurs_{j - offset + 1} \rightarrow \left( xs_occurs_{index - offset + 1} \wedge xs_{j - offset + 1} \geq xs_{index - offset + 1} \wedge \left( j < index \rightarrow xs_{j - offset + 1} > xs_{index - offset + 1} \right) \right)'
+notes = "With no element occurring, `index` is `offset`, the first position. `index` is given in the caller's numbering, which starts at `offset`."
 
 # ---------------------------------------------------------------------------
 # Value lookup
@@ -211,6 +291,14 @@ summary = "The index holds the first position at which the array takes the given
 definition = 'xs_{index - offset + 1} = value \;\wedge\; \forall j < index : xs_{j - offset + 1} \neq value'
 
 [[entry]]
+ident = "int_array_arg_val_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs", "int: offset", "var int: value", "var bool: value_occurs", "var int: index"]
+functional = true
+summary = "The index holds the first position at which the array agrees with the given value: both occur and are equal, or neither occurs."
+definition = '\left( xs_occurs_{index - offset + 1} \leftrightarrow value_occurs \right) \wedge \left( value_occurs \rightarrow xs_{index - offset + 1} = value \right) \;\wedge\; \forall j < index : \neg \left( \left( xs_occurs_{j - offset + 1} \leftrightarrow value_occurs \right) \wedge \left( value_occurs \rightarrow xs_{j - offset + 1} = value \right) \right)'
+notes = "`value` is optional as well. If it does not occur, `index` is the first position whose element does not occur. `index` is given in the caller's numbering, which starts at `offset`."
+
+[[entry]]
 ident = "bool_array_arg_val"
 args = ["list of var bool: xs", "int: offset", "var bool: value", "var int: index"]
 functional = true
@@ -218,11 +306,27 @@ summary = "The index holds the first position at which the array takes the given
 definition = '(xs_{index - offset + 1} \leftrightarrow value) \;\wedge\; \forall j < index : \neg (xs_{j - offset + 1} \leftrightarrow value)'
 
 [[entry]]
+ident = "bool_array_arg_val_opt"
+args = ["list of var bool: xs", "list of var bool: xs_occurs", "int: offset", "var bool: value", "var bool: value_occurs", "var int: index"]
+functional = true
+summary = "The index holds the first position at which the array agrees with the given value: both occur and are equal, or neither occurs."
+definition = '\left( xs_occurs_{index - offset + 1} \leftrightarrow value_occurs \right) \wedge \left( value_occurs \rightarrow xs_{index - offset + 1} = value \right) \;\wedge\; \forall j < index : \neg \left( \left( xs_occurs_{j - offset + 1} \leftrightarrow value_occurs \right) \wedge \left( value_occurs \rightarrow xs_{j - offset + 1} = value \right) \right)'
+notes = "`value` is optional as well. If it does not occur, `index` is the first position whose element does not occur. `index` is given in the caller's numbering, which starts at `offset`."
+
+[[entry]]
 ident = "float_array_arg_val"
 args = ["list of var float: xs", "int: offset", "var float: value", "var int: index"]
 functional = true
 summary = "The index holds the first position at which the array takes the given value."
 definition = 'xs_{index - offset + 1} = value \;\wedge\; \forall j < index : xs_{j - offset + 1} \neq value'
+
+[[entry]]
+ident = "float_array_arg_val_opt"
+args = ["list of var float: xs", "list of var bool: xs_occurs", "int: offset", "var float: value", "var bool: value_occurs", "var int: index"]
+functional = true
+summary = "The index holds the first position at which the array agrees with the given value: both occur and are equal, or neither occurs."
+definition = '\left( xs_occurs_{index - offset + 1} \leftrightarrow value_occurs \right) \wedge \left( value_occurs \rightarrow xs_{index - offset + 1} = value \right) \;\wedge\; \forall j < index : \neg \left( \left( xs_occurs_{j - offset + 1} \leftrightarrow value_occurs \right) \wedge \left( value_occurs \rightarrow xs_{j - offset + 1} = value \right) \right)'
+notes = "`value` is optional as well. If it does not occur, `index` is the first position whose element does not occur. `index` is given in the caller's numbering, which starts at `offset`."
 
 [[entry]]
 ident = "int_array_member"

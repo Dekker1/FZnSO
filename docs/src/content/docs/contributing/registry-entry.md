@@ -17,6 +17,7 @@ Ask one question:
 If the answer is "only mine would", give it [your solver's prefix](../../registry/#naming-anything-else) instead — the correct choice, not a fallback.
 
 Then check it is not already here under a different shape: an entry that is [the same constraint with different arguments](../../registry/#one-constraint-one-identifier) does not earn its own identifier, and one that exists for several types needs [one identifier per type](../../registry/#naming).
+A constraint over variables that may not occur is not a different shape of the plain one: it is an entry of its own with the `_opt` suffix, and [Optional forms](../../registry/#optional-forms) says how its arguments and its definition are written.
 
 Good candidates are a constraint with an established meaning in the field, an option two solvers already offer under different names, or a statistic most solvers of a class track anyway.
 Not candidates: a knob specific to one solver's internals, a name that is *nearly* a registry name (`timeout` beside `time_limit`), or a kept constraint with its arguments swapped, a scalar where a list works, or a constant where the general form takes an argument.

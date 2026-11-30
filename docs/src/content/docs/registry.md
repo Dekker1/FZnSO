@@ -97,6 +97,33 @@ What decides it is whether that argument is a *variable*.
 `int_count(xs, value, n)` and `int_array_element` are functional; `int_lin_eq` is not, because its `total` is a constant to compare against.
 `bool_lin_eq`'s is a variable — nothing in a Boolean list can absorb an integer total, so it has to name one — which is why two entries that look alike differ here.
 
+### Optional forms
+
+No type at this boundary [admits a value that is missing](../spec/types-and-values/#value-kinds).
+A variable that may not occur — MiniZinc's `var opt int` — therefore crosses as **two decisions**: its value, and a `var bool` that says whether it occurs.
+A constraint over such variables is an entry of its own, with the suffix `_opt`: `int_all_different_opt`, `int_cumulative_opt`.
+
+- **The suffix comes before `_reif` and `_imp`**, so `int_all_different_opt_reif` is the reified form of `int_all_different_opt`, and a constraint sorts beside its optional form.
+- **Each optional argument is a pair.**
+  The flags follow their values directly and are named for them: `(list of var int: xs, list of var bool: xs_occurs)`.
+  An [offset](#naming) still comes after both, and the two have equal length.
+  Where the values are parameters, so are the flags: the table of `int_table_opt` is a `list of int` with a `list of bool`.
+- **A value whose flag is false is not read.**
+  The constraint holds or fails on the flags and on the values that occur, and nothing else.
+- **Each optional form states its own definition.**
+  What leaving an element out *means* differs from one constraint to the next — a task that consumes nothing, a table entry that matches anything — so, unlike the reified form, it is written out and not derived.
+
+An optional form is **a different constraint, not an overload** of the one it is named for.
+The two take different arguments and a solver declares each on its own; one that has no notion of an optional variable declares only the plain form.
+This is why both are listed, although the plain form is the optional one with every flag fixed to true: that rewriting would make a solver without optional variables unable to declare anything.
+
+Because the constraint does not read a value whose flag is false, such a value is **free**: a solver may report any value of its domain there, and with `all_solutions` it reports each of them.
+An application that wants one solution for each assignment that differs in meaning fixes the value itself, for example with `xs_occurs_i ∨ xs_i = lb`.
+No constraint here does that for it, since a variable can appear in several constraints and they would have to agree on the value.
+
+Only a constraint with a propagator of its own for the optional case is listed.
+An optional comparison or sum is a [reformulation](#one-constraint-one-identifier) over the two decisions, which is the application's to write.
+
 ## The one rule
 
 > **If you declare a registry name, it must mean what the registry says.**

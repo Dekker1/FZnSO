@@ -129,6 +129,13 @@ functional = true
 summary = "The result is the set of values the integer array takes."
 definition = 'result = \{\, xs_i \mid i \,\}'
 
+[[entry]]
+ident = "int_array_union_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs", "var set of int: result"]
+functional = true
+summary = "The result is the set of values taken by the elements that occur."
+definition = 'result = \{\, xs_i \mid xs_occurs_i \,\}'
+
 # ---------------------------------------------------------------------------
 # Partitioning and channelling
 # ---------------------------------------------------------------------------

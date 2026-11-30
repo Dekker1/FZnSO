@@ -42,6 +42,13 @@ summary = "No value occurs twice in the array."
 definition = '\forall i < j : xs_i \neq xs_j'
 
 [[entry]]
+ident = "int_all_different_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs"]
+summary = "No value occurs twice among the elements that occur."
+definition = '\forall i < j : \left( xs_occurs_i \wedge xs_occurs_j \right) \rightarrow xs_i \neq xs_j'
+notes = "Any number of elements may be left out."
+
+[[entry]]
 ident = "int_all_different_except"
 args = ["list of var int: xs", "set of int: except"]
 summary = "No value occurs twice, except for values in the given set, which may repeat freely."
@@ -168,10 +175,25 @@ definition = '\forall j : count_j = \lvert \{\, i \mid xs_i = cover_j \,\} \rver
 notes = "Values outside `cover` are unconstrained. `cover` and `count` must have equal length."
 
 [[entry]]
+ident = "int_global_cardinality_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs", "list of int: cover", "list of var int: count"]
+functional = true
+summary = "As int_global_cardinality, counting only the elements that occur."
+definition = '\forall j : count_j = \lvert \{\, i \mid xs_occurs_i \wedge xs_i = cover_j \,\} \rvert'
+notes = "An element that does not occur counts for no value."
+
+[[entry]]
 ident = "int_global_cardinality_closed"
 args = ["list of var int: xs", "list of int: cover", "list of var int: count"]
 summary = "As int_global_cardinality, and additionally every array element must take a covered value."
 definition = '\forall i : xs_i \in cover \;\wedge\; \forall j : count_j = \lvert \{\, i \mid xs_i = cover_j \,\} \rvert'
+
+[[entry]]
+ident = "int_global_cardinality_closed_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs", "list of int: cover", "list of var int: count"]
+summary = "As int_global_cardinality_closed, counting only the elements that occur."
+definition = '\left( \forall i : xs_occurs_i \rightarrow xs_i \in cover \right) \;\wedge\; \forall j : count_j = \lvert \{\, i \mid xs_occurs_i \wedge xs_i = cover_j \,\} \rvert'
+notes = "An element that does not occur counts for no value, and need not take a covered one."
 
 [[entry]]
 ident = "int_global_cardinality_low_up"
@@ -181,10 +203,24 @@ definition = '\forall j : lower_bound_j \leq \lvert \{\, i \mid xs_i = cover_j \
 notes = "Kept alongside `int_global_cardinality`, which would need count variables introduced to say the same thing."
 
 [[entry]]
+ident = "int_global_cardinality_low_up_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs", "list of int: cover", "list of int: lower_bound", "list of int: upper_bound"]
+summary = "As int_global_cardinality_low_up, counting only the elements that occur."
+definition = '\forall j : lower_bound_j \leq \lvert \{\, i \mid xs_occurs_i \wedge xs_i = cover_j \,\} \rvert \leq upper_bound_j'
+notes = "An element that does not occur counts for no value."
+
+[[entry]]
 ident = "int_global_cardinality_low_up_closed"
 args = ["list of var int: xs", "list of int: cover", "list of int: lower_bound", "list of int: upper_bound"]
 summary = "As int_global_cardinality_low_up, and additionally every array element must take a covered value."
 definition = '\forall i : xs_i \in cover \;\wedge\; \forall j : lower_bound_j \leq \lvert \{\, i \mid xs_i = cover_j \,\} \rvert \leq upper_bound_j'
+
+[[entry]]
+ident = "int_global_cardinality_low_up_closed_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs", "list of int: cover", "list of int: lower_bound", "list of int: upper_bound"]
+summary = "As int_global_cardinality_low_up_closed, counting only the elements that occur."
+definition = '\left( \forall i : xs_occurs_i \rightarrow xs_i \in cover \right) \;\wedge\; \forall j : lower_bound_j \leq \lvert \{\, i \mid xs_occurs_i \wedge xs_i = cover_j \,\} \rvert \leq upper_bound_j'
+notes = "An element that does not occur counts for no value, and need not take a covered one."
 
 [[entry]]
 ident = "set_of_int_global_cardinality"
@@ -232,6 +268,13 @@ definition = '\forall i < j : xs_i \leq xs_j'
 notes = "Non-increasing order is this constraint over the reversed array."
 
 [[entry]]
+ident = "int_increasing_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs"]
+summary = "The elements that occur are in non-decreasing order."
+definition = '\forall i < j : \left( xs_occurs_i \wedge xs_occurs_j \right) \rightarrow xs_i \leq xs_j'
+notes = "An element that does not occur is skipped: the elements on either side of it are still compared."
+
+[[entry]]
 ident = "bool_increasing"
 args = ["list of var bool: xs"]
 summary = "The array is in non-decreasing order, taking false below true."
@@ -242,6 +285,13 @@ ident = "float_increasing"
 args = ["list of var float: xs"]
 summary = "The array is in non-decreasing order."
 definition = '\forall i < j : xs_i \leq xs_j'
+
+[[entry]]
+ident = "float_increasing_opt"
+args = ["list of var float: xs", "list of var bool: xs_occurs"]
+summary = "The elements that occur are in non-decreasing order."
+definition = '\forall i < j : \left( xs_occurs_i \wedge xs_occurs_j \right) \rightarrow xs_i \leq xs_j'
+notes = "An element that does not occur is skipped: the elements on either side of it are still compared."
 
 [[entry]]
 ident = "set_of_int_increasing"
@@ -256,10 +306,24 @@ summary = "The array is in strictly increasing order, so no value repeats."
 definition = '\forall i < j : xs_i < xs_j'
 
 [[entry]]
+ident = "int_strictly_increasing_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs"]
+summary = "The elements that occur are in strictly increasing order."
+definition = '\forall i < j : \left( xs_occurs_i \wedge xs_occurs_j \right) \rightarrow xs_i < xs_j'
+notes = "An element that does not occur is skipped: the elements on either side of it are still compared."
+
+[[entry]]
 ident = "float_strictly_increasing"
 args = ["list of var float: xs"]
 summary = "The array is in strictly increasing order, so no value repeats."
 definition = '\forall i < j : xs_i < xs_j'
+
+[[entry]]
+ident = "float_strictly_increasing_opt"
+args = ["list of var float: xs", "list of var bool: xs_occurs"]
+summary = "The elements that occur are in strictly increasing order."
+definition = '\forall i < j : \left( xs_occurs_i \wedge xs_occurs_j \right) \rightarrow xs_i < xs_j'
+notes = "An element that does not occur is skipped: the elements on either side of it are still compared."
 
 [[entry]]
 ident = "set_of_int_strictly_increasing"
@@ -370,6 +434,12 @@ summary = "If the second value occurs at all, the first occurs somewhere before 
 definition = '\forall j : xs_j = t \rightarrow \exists i < j : xs_i = s'
 
 [[entry]]
+ident = "int_value_precede_opt"
+args = ["int: s", "int: t", "list of var int: xs", "list of var bool: xs_occurs"]
+summary = "If the second value is taken by an element that occurs, the first is taken by one that occurs before it."
+definition = '\forall j : \left( xs_occurs_j \wedge xs_j = t \right) \rightarrow \exists i < j : xs_occurs_i \wedge xs_i = s'
+
+[[entry]]
 ident = "set_of_int_value_precede"
 args = ["int: s", "int: t", "list of var set of int: xs"]
 summary = "If a set holds the second value without the first, an earlier set holds the first without the second."
@@ -380,6 +450,12 @@ ident = "int_value_precede_chain"
 args = ["list of int: values", "list of var int: xs"]
 summary = "Each listed value occurs before the next one does, all along the chain."
 definition = '\forall k < \lvert values \rvert : \forall j : xs_j = values_{k+1} \rightarrow \exists i < j : xs_i = values_k'
+
+[[entry]]
+ident = "int_value_precede_chain_opt"
+args = ["list of int: values", "list of var int: xs", "list of var bool: xs_occurs"]
+summary = "As int_value_precede_chain, over the elements that occur."
+definition = '\forall k < \lvert values \rvert : \forall j : \left( xs_occurs_j \wedge xs_j = values_{k+1} \right) \rightarrow \exists i < j : xs_occurs_i \wedge xs_i = values_k'
 
 [[entry]]
 ident = "set_of_int_value_precede_chain"
@@ -409,6 +485,13 @@ args = ["list of var int: f", "int: f_offset", "list of var int: invf", "int: in
 summary = "The two arrays are mutually inverse permutations."
 definition = '\forall i, j : f_{i - f_offset + 1} = j \leftrightarrow invf_{j - invf_offset + 1} = i'
 notes = "Each array is read in the caller's numbering: `f` from `f_offset`, `invf` from `invf_offset`. The standard channelling between a permutation and its inverse."
+
+[[entry]]
+ident = "int_inverse_opt"
+args = ["list of var int: f", "list of var bool: f_occurs", "int: f_offset", "list of var int: invf", "list of var bool: invf_occurs", "int: invf_offset"]
+summary = "The two arrays are mutually inverse partial injections: an element of one occurs exactly when its image in the other points back at it."
+definition = '\forall i, j : \left( f_occurs_{i - f_offset + 1} \wedge f_{i - f_offset + 1} = j \right) \leftrightarrow \left( invf_occurs_{j - invf_offset + 1} \wedge invf_{j - invf_offset + 1} = i \right)'
+notes = "Each array is read in the caller's numbering, as in `int_inverse`. No two elements of one array that occur are equal, which the definition implies."
 
 [[entry]]
 ident = "int_inverse_in_range"

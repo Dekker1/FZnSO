@@ -104,6 +104,13 @@ definition = '\left( \forall i \neq j : xs_i \neq xs_j \right) \;\wedge\; \lvert
 notes = "`xs` is numbered from `offset`, and its values name nodes in that same numbering. The Hamiltonian-circuit constraint behind most vehicle-routing models."
 
 [[entry]]
+ident = "int_circuit_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs", "int: offset"]
+summary = "The nodes that occur form a single circuit among themselves, and every other node is left out."
+definition = '\left( \forall i \neq j : \left( xs_occurs_i \wedge xs_occurs_j \right) \rightarrow xs_i \neq xs_j \right) \;\wedge\; \forall v : xs_occurs_{v - offset + 1} \rightarrow \left( \sigma(v) \neq v \;\wedge\; xs_occurs_{\sigma(v) - offset + 1} \;\wedge\; \lvert \{\, \sigma^{k}(v) \mid k \geq 1 \,\} \rvert = \lvert \{\, u \mid xs_occurs_{u - offset + 1} \,\} \rvert \right) \quad \text{where } \sigma(v) = xs_{v - offset + 1}'
+notes = "`xs` is numbered from `offset`, as in `int_circuit`. The successor of a node that occurs is a different node that occurs. With no node occurring the constraint holds. `int_subcircuit` says the same with a self-loop in place of the flag."
+
+[[entry]]
 ident = "int_subcircuit"
 args = ["list of var int: xs", "int: offset"]
 summary = "The successor array describes a single circuit over a subset of the nodes, with the rest as self-loops."
@@ -236,6 +243,13 @@ args = ["list of var int: xs", "list of int: tuples"]
 summary = "The assignment to the array appears as a row of the given table."
 definition = '\exists r : \forall j : xs_j = tuples_{(r-1) \cdot \lvert xs \rvert + j}'
 notes = "`tuples` is the table flattened row-major, one permitted assignment per row. No row length is needed: the rows are as long as `xs`. The most direct way to state a relation with no closed form."
+
+[[entry]]
+ident = "int_table_opt"
+args = ["list of var int: xs", "list of var bool: xs_occurs", "list of int: tuples", "list of bool: tuples_occurs"]
+summary = "Some row of the table agrees with the array at every position where both the element and the table entry occur."
+definition = '\exists r : \forall j : \left( xs_occurs_j \wedge tuples_occurs_{(r-1) \cdot \lvert xs \rvert + j} \right) \rightarrow xs_j = tuples_{(r-1) \cdot \lvert xs \rvert + j}'
+notes = "`tuples` and `tuples_occurs` are the table flattened row-major, as in `int_table`. A table entry that does not occur is a wildcard, which is how a short table is written, and an element that does not occur matches every entry."
 
 
 [[entry]]
