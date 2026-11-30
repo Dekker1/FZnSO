@@ -13,7 +13,7 @@ use std::{
 	fs::File,
 	io::BufReader,
 	path::{Path, PathBuf},
-	process::{Command, Output},
+	process::{Command, Output, Stdio},
 	sync::atomic::{AtomicBool, Ordering},
 };
 
@@ -22,15 +22,39 @@ use fznso::{
 };
 use fznso_record_format::format::{self, Entry, Event, Header};
 
-/// The directory cargo builds this test's profile into, such as
-/// `target/debug`.
-fn profile_dir() -> PathBuf {
-	let mut dir = env::current_exe().expect("test binary path");
-	let _ = dir.pop();
-	if dir.ends_with("deps") {
-		let _ = dir.pop();
-	}
-	dir
+/// Run `cmd`, a `cargo build`, and return every file it produced.
+///
+/// Cargo is asked where it put each artefact, because the layout of the target
+/// directory is cargo's to change: guessing from the location of the test
+/// binary broke when cargo 1.100 moved that binary.
+fn built_files(cmd: &mut Command) -> Vec<PathBuf> {
+	let output = cmd
+		.arg("--message-format=json")
+		.stderr(Stdio::inherit())
+		.output()
+		.expect("failed to run cargo");
+	assert!(output.status.success(), "cargo could not build");
+	let stdout = String::from_utf8(output.stdout).expect("cargo writes UTF-8");
+	// Each artefact message lists its files as JSON strings. A full JSON parser
+	// would be a dependency for one field, so take every string that is an
+	// absolute path: no other field of the message holds the name of a built
+	// library.
+	stdout
+		.lines()
+		.filter(|line| line.contains("\"compiler-artifact\""))
+		.flat_map(|line| line.split('"'))
+		.map(|s| PathBuf::from(s.replace("\\\\", "\\")))
+		.filter(|path| path.is_absolute())
+		.collect()
+}
+
+/// The built file named `name` among `files`.
+fn built_file(files: &[PathBuf], name: &str) -> PathBuf {
+	files
+		.iter()
+		.find(|path| path.file_name().is_some_and(|f| f == name))
+		.unwrap_or_else(|| panic!("cargo did not report building {name}"))
+		.clone()
 }
 
 /// The file name of the shared library `name`.
@@ -63,11 +87,10 @@ fn build() -> (PathBuf, PathBuf) {
 	if !cfg!(debug_assertions) {
 		let _ = cmd.arg("--release");
 	}
-	assert!(cmd.status().expect("failed to run cargo").success());
-	let dir = profile_dir();
+	let files = built_files(&mut cmd);
 	(
-		dir.join(dylib("record")),
-		dir.join("examples").join(dylib("example_solver")),
+		built_file(&files, &dylib("record")),
+		built_file(&files, &dylib("example_solver")),
 	)
 }
 

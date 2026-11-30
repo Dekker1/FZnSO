@@ -12,7 +12,7 @@
 use std::{
 	env,
 	path::{Path, PathBuf},
-	process::Command,
+	process::{Command, Stdio},
 	sync::{
 		Arc,
 		atomic::{AtomicBool, Ordering},
@@ -22,6 +22,41 @@ use std::{
 use fznso::{
 	DynSolution, LayeredModel, Library, OwnedValue, RangeList, Solution, Solver, Type, TypeBase,
 };
+
+/// Run `cmd`, a `cargo build`, and return every file it produced.
+///
+/// Cargo is asked where it put each artefact, because the layout of the target
+/// directory is cargo's to change: guessing from the location of the test
+/// binary broke when cargo 1.100 moved that binary.
+fn built_files(cmd: &mut Command) -> Vec<PathBuf> {
+	let output = cmd
+		.arg("--message-format=json")
+		.stderr(Stdio::inherit())
+		.output()
+		.expect("failed to run cargo");
+	assert!(output.status.success(), "cargo could not build");
+	let stdout = String::from_utf8(output.stdout).expect("cargo writes UTF-8");
+	// Each artefact message lists its files as JSON strings. A full JSON parser
+	// would be a dependency for one field, so take every string that is an
+	// absolute path: no other field of the message holds the name of a built
+	// library.
+	stdout
+		.lines()
+		.filter(|line| line.contains("\"compiler-artifact\""))
+		.flat_map(|line| line.split('"'))
+		.map(|s| PathBuf::from(s.replace("\\\\", "\\")))
+		.filter(|path| path.is_absolute())
+		.collect()
+}
+
+/// The built file named `name` among `files`.
+fn built_file(files: &[PathBuf], name: &str) -> PathBuf {
+	files
+		.iter()
+		.find(|path| path.file_name().is_some_and(|f| f == name))
+		.unwrap_or_else(|| panic!("cargo did not report building {name}"))
+		.clone()
+}
 
 /// Build the three libraries, which `cargo test` does not, and return the
 /// paths of `librecord`, `libreplay` and `fznso`'s example solver.
@@ -37,13 +72,7 @@ fn build() -> [PathBuf; 3] {
 	if !cfg!(debug_assertions) {
 		let _ = cmd.arg("--release");
 	}
-	assert!(cmd.status().expect("failed to run cargo").success());
-
-	let mut dir = env::current_exe().expect("test binary path");
-	let _ = dir.pop();
-	if dir.ends_with("deps") {
-		let _ = dir.pop();
-	}
+	let files = built_files(&mut cmd);
 	let dylib = |name: &str| {
 		format!(
 			"{}{name}{}",
@@ -52,9 +81,9 @@ fn build() -> [PathBuf; 3] {
 		)
 	};
 	[
-		dir.join(dylib("record")),
-		dir.join(dylib("replay")),
-		dir.join("examples").join(dylib("example_solver")),
+		built_file(&files, &dylib("record")),
+		built_file(&files, &dylib("replay")),
+		built_file(&files, &dylib("example_solver")),
 	]
 }
 

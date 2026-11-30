@@ -17,16 +17,52 @@
 use std::{
 	env,
 	path::{Path, PathBuf},
-	process::Command,
-	sync::Once,
+	process::{Command, Stdio},
+	sync::OnceLock,
 };
 
 use fznso::{
 	LayeredModel, Library, LoadError, OwnedValue, Solution, Solver, Status, Type, TypeBase,
 };
 
-/// Build every `cdylib` example. See [`example_path`].
-fn build_examples() {
+/// Run `cmd`, a `cargo build`, and return every file it produced.
+///
+/// Cargo is asked where it put each artefact, because the layout of the target
+/// directory is cargo's to change: guessing from the location of the test
+/// binary broke when cargo 1.100 moved that binary.
+fn built_files(cmd: &mut Command) -> Vec<PathBuf> {
+	let output = cmd
+		.arg("--message-format=json")
+		.stderr(Stdio::inherit())
+		.output()
+		.expect("failed to run cargo");
+	assert!(output.status.success(), "cargo could not build");
+	let stdout = String::from_utf8(output.stdout).expect("cargo writes UTF-8");
+	// Each artefact message lists its files as JSON strings. A full JSON parser
+	// would be a dependency for one field, so take every string that is an
+	// absolute path: no other field of the message holds the name of a built
+	// library.
+	stdout
+		.lines()
+		.filter(|line| line.contains("\"compiler-artifact\""))
+		.flat_map(|line| line.split('"'))
+		.map(|s| PathBuf::from(s.replace("\\\\", "\\")))
+		.filter(|path| path.is_absolute())
+		.collect()
+}
+
+/// The built file named `name` among `files`.
+fn built_file(files: &[PathBuf], name: &str) -> PathBuf {
+	files
+		.iter()
+		.find(|path| path.file_name().is_some_and(|f| f == name))
+		.unwrap_or_else(|| panic!("cargo did not report building {name}"))
+		.clone()
+}
+
+/// Build every `cdylib` example, and return the files built. See
+/// [`example_path`].
+fn build_examples() -> Vec<PathBuf> {
 	let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
 	let mut cmd = Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
 	let _ = cmd
@@ -37,8 +73,7 @@ fn build_examples() {
 	if !cfg!(debug_assertions) {
 		let _ = cmd.arg("--release");
 	}
-	let status = cmd.status().expect("failed to run cargo");
-	assert!(status.success(), "could not build the examples");
+	built_files(&mut cmd)
 }
 
 /// Return the path to the named `cdylib` example, building the examples first.
@@ -55,28 +90,13 @@ fn build_examples() {
 /// non-atomically, so a concurrent test could look for it during the gap and
 /// find nothing.
 fn example_path(name: &str) -> PathBuf {
-	static BUILD: Once = Once::new();
-	BUILD.call_once(build_examples);
-
-	// The test binary lives in `<target>/<profile>/deps/`, so example `cdylib`s
-	// sit in the sibling `examples/` directory. Deriving it this way survives a
-	// custom CARGO_TARGET_DIR.
-	let mut dir = env::current_exe().expect("test binary path");
-	let _ = dir.pop();
-	if dir.ends_with("deps") {
-		let _ = dir.pop();
-	}
-	let path = dir.join("examples").join(format!(
+	static BUILT: OnceLock<Vec<PathBuf>> = OnceLock::new();
+	let name = format!(
 		"{}{name}{}",
 		env::consts::DLL_PREFIX,
 		env::consts::DLL_SUFFIX
-	));
-	assert!(
-		path.exists(),
-		"{} not found after building it",
-		path.display()
 	);
-	path
+	built_file(BUILT.get_or_init(build_examples), &name)
 }
 
 /// A model with two integer decisions whose domains start at 3 and 10.
