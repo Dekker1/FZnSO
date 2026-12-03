@@ -945,6 +945,7 @@ CASES = (
     Case(
         ident="graph_network_flow",
         why="half-reified, where a false antecedent constrains nothing",
+        extra_includes=("fzn_graph_network_flow_reif.mzn",),
         decisions=(Decision("f1", range(-1, 2)), _bool("b")),
         params=_graph(*EDGE12, B=(-1, 1)),
         constraint="b -> fzn_graph_network_flow(FR, TO, 1, B, [f1])",

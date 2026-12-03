@@ -164,6 +164,7 @@ pub trait Solver {
 		on_solution: &mut F,
 		on_message: Option<&mut G>,
 		should_stop: Option<&H>,
+		r#final: bool,
 	) -> Status
 	where
 		M: Model + Sync,
@@ -322,6 +323,7 @@ impl Solver for DynSolver {
 		on_solution: &mut F,
 		on_message: Option<&mut G>,
 		should_stop: Option<&H>,
+		r#final: bool,
 	) -> Status
 	where
 		M: Model + Sync,
@@ -329,7 +331,13 @@ impl Solver for DynSolver {
 		G: FnMut(&str, Value<'_>) + Send,
 		H: Fn() -> bool + Send + Sync,
 	{
-		self.lib
-			.solver_run(self.solver, model, on_solution, on_message, should_stop)
+		self.lib.solver_run(
+			self.solver,
+			model,
+			on_solution,
+			on_message,
+			should_stop,
+			r#final,
+		)
 	}
 }

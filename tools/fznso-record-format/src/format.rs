@@ -90,6 +90,8 @@ pub enum Event {
 		on_message: bool,
 		/// Whether the application passed a `should_stop` callback.
 		should_stop: bool,
+		/// Whether the application said this is the instance's final run.
+		r#final: bool,
 	},
 	/// A solution: the value of each decision with `decision_in_solution`, in
 	/// index order.
@@ -319,6 +321,7 @@ mod tests {
 				snapshot,
 				on_message: true,
 				should_stop: false,
+				r#final: true,
 			},
 			Event::Solution {
 				values: vec![all_values.clone()],

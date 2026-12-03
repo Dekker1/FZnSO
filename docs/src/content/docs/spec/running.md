@@ -12,7 +12,8 @@ FznsoStatus fznso_NAME_solver_run(
     void *context,
     void (*on_solution)(void *context, FznsoSolutionRef solution),
     void (*on_message)(void *context, FznsoStr scope, FznsoValueRef value),
-    bool (*should_stop)(void *context));
+    bool (*should_stop)(void *context),
+    bool final);
 ```
 
 One call performs one search.
@@ -49,6 +50,23 @@ A solver is expected to poll it:
 
 `should_stop` may be **null**, which tells the solver the application will never ask to stop, so it can drop the check from its search loop entirely.
 It is also [the one callback an application must make thread-safe](../threading/#should_stop-may-be-called-concurrently).
+
+## The final run
+
+`final` is the application's promise that it will not run this instance again.
+The application can still read statistics and free the instance.
+
+A solver may use the promise to change its own state in ways that only hold for this run.
+For example, it may add each new objective bound as a permanent clause, rather than as an assumption it must retract before the next run.
+Such changes must still keep this run correct.
+With [`all_solutions`](../../registry/options/) set, for example, a bound must still admit solutions that tie with the best.
+
+A solver may ignore `final`, and most do.
+It needs no declaration, because ignoring it is always correct.
+
+After a run with `final` set, every later run returns `FznsoError`.
+A broken promise then fails loudly, rather than giving wrong answers.
+The Rust and C++ bindings enforce this for every solver built on them.
 
 ## Diagnostics
 

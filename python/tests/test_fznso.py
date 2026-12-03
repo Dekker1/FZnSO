@@ -206,6 +206,14 @@ def test_run_can_be_stopped_early(solver):
     assert status == fznso.Status.Incomplete
 
 
+def test_no_run_follows_a_final_run(solver):
+    """After a run with `final` set, the solver refuses to run again."""
+    m, _, _ = build_model()
+    assert solver.run(m, final=True) == fznso.Status.Complete
+    with pytest.raises(RuntimeError, match="already run with `final` set"):
+        solver.run(m)
+
+
 def test_stop_predicate_error_propagates(solver):
     """An exception from should_stop surfaces once the run unwinds."""
     m, _, _ = build_model()

@@ -128,6 +128,7 @@ impl Solver for ExampleSolver {
 		on_solution: &mut F,
 		on_message: Option<&mut G>,
 		should_stop: Option<&H>,
+		_final: bool,
 	) -> Status
 	where
 		M: Model + Sync,

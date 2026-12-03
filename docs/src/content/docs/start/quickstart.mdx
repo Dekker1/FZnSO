@@ -81,6 +81,7 @@ let status = solver.run(
     &mut |sol: &fznso::DynSolution<'_>| println!("{}", sol.value(0).get_int()),
     fznso::ignore_messages(),
     fznso::dont_interrupt(),
+    false,
 );
 assert!(matches!(status, Status::Complete));
 ```
@@ -153,6 +154,7 @@ impl Solver for MySolver {
         on_solution: &mut F,
         on_message: Option<&mut G>,   // `None` — nobody is listening, skip building diagnostics
         should_stop: Option<&H>,      // `None` — the caller never cancels, skip polling
+        r#final: bool,                // `true` — no run follows this one
     ) -> Status
     where
         M: Model + Sync,
@@ -194,7 +196,8 @@ public:
     }
 
     fznso::Status run(const fznso::Model& model, fznso::SolutionSink& solutions,
-                      fznso::MessageSink& messages, const fznso::StopSignal& stop) override {
+                      fznso::MessageSink& messages, const fznso::StopSignal& stop,
+                      bool final) override {
         // … search, calling solutions.solution(…) with a SolutionSource per answer,
         //   polling stop.requested(), and reporting through messages if wanted() …
         return fznso::Status{fznso::Status::Kind::Complete, {}};
@@ -224,7 +227,8 @@ FznsoStatus fznso_mysolver_solver_run(
     FznsoSolver *solver, FznsoModelRef model, void *context,
     void (*on_solution)(void *, FznsoSolutionRef),
     void (*on_message)(void *, FznsoStr, FznsoValueRef),
-    bool (*should_stop)(void *)) {
+    bool (*should_stop)(void *),
+    bool final) {
     /* … */
     return FznsoComplete;
 }

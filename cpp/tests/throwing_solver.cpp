@@ -20,7 +20,7 @@ public:
 	}
 
 	fznso::Status run(const fznso::Model&, fznso::SolutionSink&, fznso::MessageSink&,
-	                  const fznso::StopSignal&) override {
+	                  const fznso::StopSignal&, bool) override {
 		throw std::runtime_error("run boom");
 	}
 };

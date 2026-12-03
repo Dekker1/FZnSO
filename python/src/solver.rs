@@ -136,7 +136,11 @@ impl DynSolver {
 	/// `Status.Incomplete`. Use it to cancel from a watchdog thread. It may be
 	/// called from several solver threads at once, so keep it cheap and
 	/// thread-safe.
-	#[pyo3(signature = (model, on_solution=None, on_message=None, should_stop=None))]
+	///
+	/// `final`, if true, promises that this solver will not run again. The
+	/// solver can then make changes that only hold for this run. A later run
+	/// raises `RuntimeError`.
+	#[pyo3(signature = (model, on_solution=None, on_message=None, should_stop=None, *, r#final=false))]
 	fn run(
 		&mut self,
 		// The GIL is *released* for the duration of the search, so that a
@@ -147,6 +151,7 @@ impl DynSolver {
 		on_solution: Option<PyObject>,
 		on_message: Option<PyObject>,
 		should_stop: Option<PyObject>,
+		r#final: bool,
 	) -> PyResult<Status> {
 		// A callback error is stashed and re-raised once `run` returns, since
 		// the solver's callbacks cannot themselves fail. A `Mutex` rather
@@ -275,7 +280,7 @@ impl DynSolver {
 			py.allow_threads(move || {
 				solver
 					.into_inner()
-					.run(model_ref, &mut on_sol, message_sink, stop_poll)
+					.run(model_ref, &mut on_sol, message_sink, stop_poll, r#final)
 			})
 		} else {
 			let adapter = PyModelAdapter::new(model.clone().unbind());
@@ -283,9 +288,13 @@ impl DynSolver {
 				let adapter_ref = &adapter;
 				let solver = SendSolver(&mut self.inner);
 				py.allow_threads(move || {
-					solver
-						.into_inner()
-						.run(adapter_ref, &mut on_sol, message_sink, stop_poll)
+					solver.into_inner().run(
+						adapter_ref,
+						&mut on_sol,
+						message_sink,
+						stop_poll,
+						r#final,
+					)
 				})
 			};
 			model_error = adapter

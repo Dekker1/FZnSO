@@ -227,6 +227,7 @@ let status = solver.run(
     &mut |sol: &fznso::DynSolution<'_>| best = Some(sol.value(0).get_int()),
     Some(&mut |scope: &str, value: fznso::Value<'_>| eprintln!("[{scope}] {value:?}")),
     fznso::dont_interrupt(),
+    false,
 );
 ```
 
@@ -354,6 +355,7 @@ solver.run(
     &mut on_solution,
     fznso::ignore_messages(),
     Some(&|| stop.load(Ordering::Relaxed)),
+    false,
 );
 ```
 

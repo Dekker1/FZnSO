@@ -187,6 +187,19 @@ int main(int argc, char** argv) {
 		check(none.kind == fznso::Status::Kind::Incomplete, "a pre-stopped run is incomplete");
 	}
 
+	// No run may follow a run with `final` set.
+	{
+		fznso::DynSolver once = library.create_solver();
+		auto ignore = [](std::string_view, const fznso::Value&) {};
+		auto never = [] { return false; };
+		fznso::Status last = once.run(model, [](const fznso::Solution&) {}, ignore, never, true);
+		check(last.complete(), "a final run completes");
+		fznso::Status after = once.run(model, [](const fznso::Solution&) {});
+		check(after.kind == fznso::Status::Kind::Error, "a run after a final run is an error");
+		check(after.error == "the solver was already run with `final` set, and cannot run again",
+		      "the error says why");
+	}
+
 	// The same solver is reachable by name off the search path, not just by path.
 	// Stage a copy under an `fznso` directory pointed at by FZNSO_SOLVER_PATH.
 	{

@@ -185,8 +185,12 @@ public:
 	/// read-only view for the duration of the call and may be queried
 	/// concurrently from any number of threads. `stop` may be polled from any
 	/// thread too, including several at once.
+	///
+	/// `final` is the caller's promise that this instance will not run again, so
+	/// the solver may change its state in ways that only hold for this run. A
+	/// solver may ignore it. The export glue rejects any later run.
 	virtual Status run(const Model& model, SolutionSink& solutions, MessageSink& messages,
-	                   const StopSignal& stop) = 0;
+	                   const StopSignal& stop, bool final) = 0;
 
 	/// The constraints this solver accepts. Empty by default.
 	static FznsoConstraintList constraint_list() { return {0, nullptr}; }
@@ -205,6 +209,8 @@ private:
 
 	/// The most recent failure message, surfaced through `fznso_solver_read_error`.
 	std::string last_error_;
+	/// Whether a run with `final` set has started, after which no run may follow.
+	bool ran_final_ = false;
 };
 
 namespace detail {
@@ -266,13 +272,21 @@ struct Export {
 	static FznsoStatus run(FznsoSolver* p, FznsoModelRef model, void* context,
 	                       void (*on_solution)(void*, FznsoSolutionRef),
 	                       void (*on_message)(void*, FznsoStr, FznsoValueRef),
-	                       bool (*should_stop)(void*)) {
+	                       bool (*should_stop)(void*), bool final) {
+		// A final run may have left the solver in a state that only held for that
+		// run, so no run may follow it.
+		if (base(p).ran_final_) {
+			base(p).last_error_ =
+				"the solver was already run with `final` set, and cannot run again";
+			return FznsoError;
+		}
+		base(p).ran_final_ = final;
 		try {
 			ModelRefAdapter adapter{model};
 			SolutionSink solutions{context, on_solution};
 			MessageSink messages{context, on_message};
 			StopSignal stop{context, should_stop};
-			Status status = at(p).S::run(adapter, solutions, messages, stop);
+			Status status = at(p).S::run(adapter, solutions, messages, stop, final);
 			switch (status.kind) {
 			case Status::Kind::Complete:
 				return FznsoComplete;
@@ -369,9 +383,9 @@ struct Export {
 		FznsoSolver* solver, FznsoModelRef model, void* context,                                   \
 		void (*on_solution)(void*, FznsoSolutionRef),                                              \
 		void (*on_message)(void*, FznsoStr, FznsoValueRef),                                        \
-		bool (*should_stop)(void*)) noexcept {                                                     \
+		bool (*should_stop)(void*), bool final) noexcept {                                         \
 		return ::fznso::detail::Export<SolverType>::run(solver, model, context, on_solution,       \
-		                                                on_message, should_stop);                  \
+		                                                on_message, should_stop, final);           \
 	}                                                                                              \
 	static_assert(true, "require a trailing semicolon")
 

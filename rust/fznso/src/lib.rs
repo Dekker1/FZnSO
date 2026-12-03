@@ -34,6 +34,8 @@
 ///         _on_message: Option<&mut G>,
 ///         // `None` means the caller never cancels, so skip polling.
 ///         _should_stop: Option<&H>,
+///         // `true` means no run follows this one.
+///         _final: bool,
 ///     ) -> Status
 ///     where
 ///         M: Model + Sync,
@@ -111,10 +113,11 @@ macro_rules! fznso_export {
 		#[unsafe(export_name = concat!("fznso_", $name, "_solver_create"))]
 		pub extern "C" fn fznso_solver_create() -> *mut $crate::fznso_types::FznsoSolver {
 			// The solver is boxed alongside a string that holds the most recent
-			// error, so `fznso_solver_read_error` can return it.
+			// error, so `fznso_solver_read_error` can return it, and a flag that
+			// records whether a final run has started.
 			let solver = <$T as $crate::SolverType>::new();
-			let state: ::std::boxed::Box<($T, ::std::string::String)> =
-				::std::boxed::Box::new((solver, ::std::string::String::new()));
+			let state: ::std::boxed::Box<($T, ::std::string::String, bool)> =
+				::std::boxed::Box::new((solver, ::std::string::String::new(), false));
 			::std::boxed::Box::into_raw(state) as *mut _
 		}
 
@@ -123,7 +126,7 @@ macro_rules! fznso_export {
 			// SAFETY: the handle was produced by fznso_solver_create.
 			unsafe {
 				::std::mem::drop(::std::boxed::Box::from_raw(
-					solver as *mut ($T, ::std::string::String),
+					solver as *mut ($T, ::std::string::String, bool),
 				))
 			}
 		}
@@ -134,7 +137,7 @@ macro_rules! fznso_export {
 			ident: $crate::fznso_types::FznsoStr<'_>,
 		) -> $crate::Value<'a> {
 			// SAFETY: the handle was produced by fznso_solver_create.
-			let state: &($T, ::std::string::String) = unsafe { &*solver.cast() };
+			let state: &($T, ::std::string::String, bool) = unsafe { &*solver.cast() };
 			// SAFETY: the caller guarantees `ident` is valid UTF-8 for this call.
 			let name = unsafe { ident.as_str() }.unwrap_or_default();
 			<$T as $crate::Solver>::option_get(&state.0, name)
@@ -146,7 +149,7 @@ macro_rules! fznso_export {
 			ident: $crate::fznso_types::FznsoStr<'_>,
 		) -> $crate::Value<'a> {
 			// SAFETY: the handle was produced by fznso_solver_create.
-			let state: &($T, ::std::string::String) = unsafe { &*solver.cast() };
+			let state: &($T, ::std::string::String, bool) = unsafe { &*solver.cast() };
 			// SAFETY: the caller guarantees `ident` is valid UTF-8 for this call.
 			let name = unsafe { ident.as_str() }.unwrap_or_default();
 			<$T as $crate::Solver>::statistic(&state.0, name)
@@ -159,7 +162,7 @@ macro_rules! fznso_export {
 			value: $crate::Value<'_>,
 		) -> bool {
 			// SAFETY: the handle was produced by fznso_solver_create.
-			let state: &mut ($T, ::std::string::String) = unsafe { &mut *solver.cast() };
+			let state: &mut ($T, ::std::string::String, bool) = unsafe { &mut *solver.cast() };
 			// SAFETY: the caller guarantees `ident` is valid UTF-8 for this call.
 			let name = unsafe { ident.as_str() }.unwrap_or_default();
 			let result = ::std::panic::catch_unwind(::std::panic::AssertUnwindSafe(|| {
@@ -182,7 +185,7 @@ macro_rules! fznso_export {
 			read_error: extern "C" fn(*mut ::core::ffi::c_void, $crate::fznso_types::FznsoStr<'_>),
 		) {
 			// SAFETY: the handle was produced by fznso_solver_create.
-			let state: &($T, ::std::string::String) = unsafe { &*solver.cast() };
+			let state: &($T, ::std::string::String, bool) = unsafe { &*solver.cast() };
 			read_error(
 				context,
 				$crate::fznso_types::FznsoStr::from(state.1.as_str()),
@@ -206,9 +209,19 @@ macro_rules! fznso_export {
 				),
 			>,
 			should_stop: ::core::option::Option<extern "C" fn(*mut ::core::ffi::c_void) -> bool>,
+			r#final: bool,
 		) -> $crate::fznso_types::FznsoStatus {
 			// SAFETY: the handle was produced by fznso_solver_create.
-			let state: &mut ($T, ::std::string::String) = unsafe { &mut *solver.cast() };
+			let state: &mut ($T, ::std::string::String, bool) = unsafe { &mut *solver.cast() };
+			// A final run may have left the solver in a state that only held for
+			// that run, so no run may follow it.
+			if state.2 {
+				state.1 = ::std::string::String::from(
+					"the solver was already run with `final` set, and cannot run again",
+				);
+				return $crate::fznso_types::FznsoStatus::FznsoError;
+			}
+			state.2 = r#final;
 			let adapter = $crate::ModelRefAdapter::new(model);
 			// Carry the consumer's raw `context` across the `Send` bounds on the
 			// callbacks; see `SendCtx` for why that is sound.
@@ -245,6 +258,7 @@ macro_rules! fznso_export {
 					},
 					message.as_mut(),
 					stop.as_ref(),
+					r#final,
 				)
 			}))
 			.unwrap_or_else(|payload| $crate::Status::Error($crate::panic_message(payload)));
@@ -481,6 +495,7 @@ mod tests {
 			on_solution: &mut F,
 			on_message: Option<&mut G>,
 			should_stop: Option<&H>,
+			_final: bool,
 		) -> Status
 		where
 			M: Model + Sync,
@@ -608,6 +623,7 @@ mod tests {
 				collect,
 				Some(collect_messages),
 				Some(keep_going),
+				false,
 			)
 		};
 
@@ -616,6 +632,56 @@ mod tests {
 		assert_eq!(
 			out.messages,
 			vec![("warn".to_owned(), "ignoring all constraints".to_owned())]
+		);
+
+		// SAFETY: `solver` came from `fznso_solver_create` and is not used
+		// after.
+		unsafe { fznso_solver_free(solver) };
+	}
+
+	/// Stores the error message in the `String` behind `ctx`.
+	extern "C" fn read_into(ctx: *mut ffi::c_void, message: FznsoStr<'_>) {
+		// SAFETY: `ctx` is the `&mut String` handed to
+		// `fznso_solver_read_error`.
+		let out = unsafe { &mut *(ctx as *mut String) };
+		// SAFETY: the message is valid UTF-8 for the duration of this call.
+		unsafe { message.as_str() }
+			.unwrap_or_default()
+			.clone_into(out);
+	}
+
+	#[test]
+	fn no_run_follows_a_final_run() {
+		let solver = fznso_solver_create();
+		let m = model();
+		let run = |r#final| {
+			let mut out = Collected::default();
+			// SAFETY: `solver` came from `fznso_solver_create`, and `out`
+			// outlives the call.
+			unsafe {
+				fznso_solver_run(
+					solver,
+					model_ref(&m),
+					(&raw mut out).cast(),
+					collect,
+					None,
+					None,
+					r#final,
+				)
+			}
+		};
+
+		assert_eq!(run(false), FznsoStatus::FznsoComplete);
+		assert_eq!(run(true), FznsoStatus::FznsoComplete);
+		assert_eq!(run(false), FznsoStatus::FznsoError);
+
+		let mut message = String::new();
+		// SAFETY: `solver` came from `fznso_solver_create`, and `message`
+		// outlives the call.
+		unsafe { fznso_solver_read_error(solver, (&raw mut message).cast(), read_into) };
+		assert_eq!(
+			message,
+			"the solver was already run with `final` set, and cannot run again"
 		);
 
 		// SAFETY: `solver` came from `fznso_solver_create` and is not used
@@ -653,6 +719,7 @@ mod tests {
 				_: &mut F,
 				_: Option<&mut G>,
 				_: Option<&H>,
+				_: bool,
 			) -> Status
 			where
 				M: Model + Sync,
@@ -709,6 +776,7 @@ mod tests {
 					super::collect,
 					None,
 					None,
+					false,
 				)
 			};
 			assert_eq!(status, FznsoStatus::FznsoError);

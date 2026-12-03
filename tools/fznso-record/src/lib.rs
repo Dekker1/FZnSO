@@ -319,6 +319,7 @@ pub unsafe extern "C" fn solver_run(
 	on_solution: extern "C" fn(*mut c_void, FznsoSolutionRef<'_>),
 	on_message: Option<extern "C" fn(*mut c_void, FznsoStr<'_>, Value<'_>)>,
 	should_stop: Option<extern "C" fn(*mut c_void) -> bool>,
+	r#final: bool,
 ) -> FznsoStatus {
 	// SAFETY: the handle came from `solver_create`.
 	let recorder = unsafe { &mut *solver.cast::<Recorder>() };
@@ -334,6 +335,7 @@ pub unsafe extern "C" fn solver_run(
 		snapshot: taken.snapshot,
 		on_message: on_message.is_some(),
 		should_stop: should_stop.is_some(),
+		r#final,
 	};
 	g.log(id, &run);
 	if let (Some(seen), Event::Run { snapshot, .. }) = (&mut recorder.seen, &mut run) {
@@ -381,9 +383,13 @@ pub unsafe extern "C" fn solver_run(
 		}
 	});
 	let status = catch_unwind(AssertUnwindSafe(|| {
-		recorder
-			.inner
-			.run(&model, &mut solution, message.as_mut(), stop.as_ref())
+		recorder.inner.run(
+			&model,
+			&mut solution,
+			message.as_mut(),
+			stop.as_ref(),
+			r#final,
+		)
 	}))
 	.unwrap_or_else(|payload| Status::Error(panic_message(payload)));
 

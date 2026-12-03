@@ -62,6 +62,7 @@ It asks `should_stop` before a run and after each solution, as a solver does, an
 
 Before each run it reads the application's model and compares it with the recorded one.
 If they differ, it names the first place on standard error, for example `decision 4 of layer 1 differs`, with both versions.
+It also warns if the application's `final` flag is not the recorded one.
 That shows where a changed modelling system starts to produce a different model, without a solver run.
 The run still plays the recorded solutions.
 

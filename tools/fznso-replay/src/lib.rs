@@ -223,6 +223,7 @@ impl Solver for Replay {
 		on_solution: &mut F,
 		mut on_message: Option<&mut G>,
 		should_stop: Option<&H>,
+		r#final: bool,
 	) -> Status
 	where
 		M: Model + Sync,
@@ -230,12 +231,23 @@ impl Solver for Replay {
 		G: FnMut(&str, Value<'_>) + Send,
 		H: Fn() -> bool + Send + Sync,
 	{
-		let Some(recorded) = self.find("run", |event| match event {
-			Event::Run { snapshot, .. } => Some(snapshot),
+		let Some((recorded, recorded_final)) = self.find("run", |event| match event {
+			Event::Run {
+				snapshot, r#final, ..
+			} => Some((snapshot, *r#final)),
 			_ => None,
 		}) else {
 			return Status::Error("libreplay: the log holds no run here".to_owned());
 		};
+		if recorded_final != r#final {
+			warn(
+				self.id,
+				&format!(
+					"run: `final` is {}, but the recorded run had {recorded_final}",
+					r#final
+				),
+			);
+		}
 
 		// Read the model as the recorder does, so that the same model gives the
 		// same snapshot, and say where it is not the recorded one.

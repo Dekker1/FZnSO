@@ -77,7 +77,8 @@ public:
 	}
 
 	fznso::Status run(const fznso::Model& model, fznso::SolutionSink& solutions,
-	                  fznso::MessageSink& messages, const fznso::StopSignal& stop) override {
+	                  fznso::MessageSink& messages, const fznso::StopSignal& stop,
+	                  bool /*final*/) override {
 		++runs_;
 		// Polled before starting, and again after each solution is reported, so a
 		// caller can stop from inside its own callback.

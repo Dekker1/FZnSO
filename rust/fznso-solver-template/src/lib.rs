@@ -181,6 +181,11 @@ pub unsafe extern "C" fn fznso_NAME_solver_read_error(
 /// drop the poll from its search loop, rather than doing the work and
 /// discarding it.
 ///
+/// `final` is the application's promise that it will not run this instance
+/// again. The solver may then change its own state in ways that only hold for
+/// this run, such as adding objective bounds as permanent clauses. A solver may
+/// ignore it. Every later run must return [`FznsoStatus::FznsoError`].
+///
 /// Failures are not reported through `on_message`. Return
 /// [`FznsoStatus::FznsoError`] and make the reason available through
 /// [`fznso_NAME_solver_read_error`].
@@ -205,6 +210,7 @@ pub unsafe extern "C" fn fznso_NAME_solver_run(
 		extern "C" fn(context: *mut ffi::c_void, scope: FznsoStr, value: FznsoValueRef),
 	>,
 	should_stop: Option<extern "C" fn(context: *mut ffi::c_void) -> bool>,
+	r#final: bool,
 ) -> FznsoStatus {
 	let _ = solver;
 	let _ = model;
@@ -212,6 +218,7 @@ pub unsafe extern "C" fn fznso_NAME_solver_run(
 	let _ = on_solution;
 	let _ = on_message;
 	let _ = should_stop;
+	let _ = r#final;
 	unimplemented!()
 }
 

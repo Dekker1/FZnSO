@@ -228,6 +228,7 @@ fn load_and_run_a_dynamic_solver() {
 			messages.push((scope.to_owned(), value.get_string().to_owned()));
 		}),
 		fznso::dont_interrupt(),
+		false,
 	);
 
 	assert!(matches!(status, Status::Complete), "got {status:?}");
@@ -327,6 +328,7 @@ fn a_run_can_be_stopped_early() {
 		},
 		fznso::ignore_messages(),
 		Some(&|| stop.load(Ordering::Relaxed)),
+		false,
 	);
 	assert_eq!(seen, 1, "the solver kept going after being asked to stop");
 	assert!(
@@ -341,6 +343,7 @@ fn a_run_can_be_stopped_early() {
 		&mut |_sol: &fznso::DynSolution<'_>| seen += 1,
 		fznso::ignore_messages(),
 		Some(&|| true),
+		false,
 	);
 	assert_eq!(seen, 0, "a pre-stopped run must not search");
 	assert!(matches!(status, Status::Incomplete), "got {status:?}");
@@ -381,6 +384,7 @@ fn a_watchdog_thread_can_stop_a_run() {
 			},
 			fznso::ignore_messages(),
 			Some(&|| stop.load(Ordering::Relaxed)),
+			false,
 		);
 		watchdog.join().expect("watchdog thread panicked");
 		status
@@ -419,6 +423,7 @@ fn a_solver_may_report_from_a_worker_thread() {
 			messages.push((scope.to_owned(), value.get_string().to_owned()));
 		}),
 		fznso::dont_interrupt(),
+		false,
 	);
 
 	assert!(matches!(status, Status::Complete), "got {status:?}");

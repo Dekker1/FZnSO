@@ -61,6 +61,7 @@ A solver must not declare an argument **wider** than the registry's signature: a
 | `fznso_<name>_solver_run` | Search. See [Running a search](../running/). |
 
 An instance is created, configured, run any number of times, and freed.
+A run with [`final`](../running/#the-final-run) set must be the last.
 Options may be changed between runs.
 Only `fznso_<name>_solver_run` is expected to take a long time.
 

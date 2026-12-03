@@ -1727,9 +1727,13 @@ public:
 	/// Unlike the handlers it may be polled **concurrently from several
 	/// threads**, so it must be thread-safe — reading a `std::atomic<bool>`, the
 	/// usual implementation, already is.
+	///
+	/// `final` promises that this solver will not run again, so the solver may
+	/// change its state in ways that only hold for this run. Any later run
+	/// returns an error.
 	template <class M, class OnSolution, class OnMessage, class ShouldStop>
 	Status run(const M& model, OnSolution&& on_solution, OnMessage&& on_message,
-	           ShouldStop&& should_stop);
+	           ShouldStop&& should_stop, bool final = false);
 
 	/// Run the solver to completion, reporting solutions and messages.
 	///
@@ -1978,7 +1982,7 @@ private:
 	using RunFn = FznsoStatus (*)(FznsoSolver*, FznsoModelRef, void*,
 	                              void (*)(void*, FznsoSolutionRef),
 	                              void (*)(void*, FznsoStr, FznsoValueRef),
-	                              bool (*)(void*));
+	                              bool (*)(void*), bool);
 
 	/// Open `path` and resolve every entry point, each named `fznso_<name>_...`.
 	void load(const char* path, std::string_view name) {
@@ -2107,7 +2111,7 @@ inline std::optional<std::string> DynSolver::option_reset(std::string_view name)
 
 template <class M, class OnSolution, class OnMessage, class ShouldStop>
 Status DynSolver::run(const M& model, OnSolution&& on_solution, OnMessage&& on_message,
-                      ShouldStop&& should_stop) {
+                      ShouldStop&& should_stop, bool final) {
 	static_assert(std::is_base_of<Model, M>::value, "model must derive from fznso::Model");
 
 	// All three callbacks share the single `context` pointer the interface
@@ -2141,7 +2145,7 @@ Status DynSolver::run(const M& model, OnSolution&& on_solution, OnMessage&& on_m
 		[](void* ctx, FznsoSolutionRef sol) {
 			static_cast<Callbacks*>(ctx)->on_solution(Solution{sol});
 		},
-		message_thunk, stop_thunk);
+		message_thunk, stop_thunk, final);
 
 	switch (status) {
 	case FznsoComplete:

@@ -141,6 +141,7 @@ fn replay() -> Result<(usize, usize), String> {
 				snapshot,
 				on_message,
 				should_stop,
+				r#final,
 			} => {
 				let Instance {
 					solver,
@@ -192,6 +193,7 @@ fn replay() -> Result<(usize, usize), String> {
 					},
 					on_message.then_some(&mut ignore),
 					should_stop.then_some(&stop),
+					r#final,
 				);
 
 				if let Some((n, values)) = &first_difference {

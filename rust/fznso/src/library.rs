@@ -173,6 +173,7 @@ type RunFn = for<'m> unsafe extern "C" fn(
 	SolutionThunk,
 	Option<MessageThunk>,
 	Option<StopThunk>,
+	bool,
 ) -> FznsoStatus;
 
 /// The Rust callbacks `fznso_solver_run` needs, behind the single `context`
@@ -570,6 +571,7 @@ impl Library {
 		on_solution: &mut F,
 		on_message: Option<&mut G>,
 		should_stop: Option<&H>,
+		r#final: bool,
 	) -> Status
 	where
 		M: Model + Sync,
@@ -611,6 +613,7 @@ impl Library {
 				wrap_on_solution_cb::<F, G, H>,
 				message_thunk,
 				stop_thunk,
+				r#final,
 			)
 		};
 

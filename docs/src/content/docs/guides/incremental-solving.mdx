@@ -42,16 +42,16 @@ solver.run(model, on_solution=record)                      # back to the origina
 let mut model = LayeredModel::default();
 let x = model.add_decision(var_int, domain, Some("x".into()), false, true, vec![]);
 
-solver.run(&model, &mut record, ignore_messages(), dont_interrupt());
+solver.run(&model, &mut record, ignore_messages(), dont_interrupt(), false);
 
 model.push_layer();
 let _ = model.add_constraint("int_lin_le", vec![/* x >= 20 */], None, vec![]);
 model.set_unchanged(1);   // the base layer is untouched
-solver.run(&model, &mut record, ignore_messages(), dont_interrupt());
+solver.run(&model, &mut record, ignore_messages(), dont_interrupt(), false);
 
 model.pop_layer();
 model.set_unchanged(1);
-solver.run(&model, &mut record, ignore_messages(), dont_interrupt());
+solver.run(&model, &mut record, ignore_messages(), dont_interrupt(), false);
 ```
 
 </TabItem>

@@ -141,6 +141,7 @@ fn session(lib: &Arc<Library>) -> Vec<String> {
 			messages.push(format!("message {scope}: {}", value.get_string()));
 		}),
 		fznso::dont_interrupt(),
+		false,
 	);
 	assert_eq!(solutions.len(), 3);
 	assert!(!messages.is_empty());
@@ -164,6 +165,7 @@ fn session(lib: &Arc<Library>) -> Vec<String> {
 		},
 		fznso::ignore_messages(),
 		Some(&|| found.load(Ordering::Relaxed)),
+		false,
 	);
 	assert_eq!(solutions.len(), 1);
 	seen.append(&mut solutions);

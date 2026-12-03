@@ -159,6 +159,7 @@ fn record_and_replay() {
 		&mut |_: &DynSolution<'_>| count += 1,
 		fznso::ignore_messages(),
 		fznso::dont_interrupt(),
+		false,
 	);
 	assert!(matches!(status, Status::Complete));
 	assert_eq!(count, 3);
@@ -172,6 +173,7 @@ fn record_and_replay() {
 		&mut |_: &DynSolution<'_>| found.store(true, Ordering::Relaxed),
 		Some(&mut |_: &str, _: fznso::Value<'_>| {}),
 		Some(&|| found.load(Ordering::Relaxed)),
+		false,
 	);
 	assert!(matches!(status, Status::Incomplete));
 
@@ -184,6 +186,7 @@ fn record_and_replay() {
 		&mut |_: &DynSolution<'_>| {},
 		fznso::ignore_messages(),
 		fznso::dont_interrupt(),
+		false,
 	);
 	assert_eq!(solver.statistic("runs").get_int(), 3);
 	drop(solver);
@@ -198,6 +201,7 @@ fn record_and_replay() {
 		&mut |_: &DynSolution<'_>| {},
 		fznso::ignore_messages(),
 		fznso::dont_interrupt(),
+		false,
 	);
 	m.set_unchanged(1);
 	int_decision(&mut m, "y", 0);
@@ -206,6 +210,7 @@ fn record_and_replay() {
 		&mut |_: &DynSolution<'_>| {},
 		fznso::ignore_messages(),
 		fznso::dont_interrupt(),
+		false,
 	);
 	drop(solver);
 

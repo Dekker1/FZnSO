@@ -137,6 +137,11 @@ void fznso_NAME_solver_read_error(FznsoSolver *solver,
  * drop the poll from its search loop, rather than doing the work and
  * discarding it.
  *
+ * `final` is the application's promise that it will not run this instance
+ * again. The solver may then change its own state in ways that only hold for
+ * this run, such as adding objective bounds as permanent clauses. A solver may
+ * ignore it. Every later run must return FznsoStatus::FznsoError.
+ *
  * Failures are not reported through `on_message`. Return
  * FznsoStatus::FznsoError and make the reason available through
  * fznso_NAME_solver_read_error.
@@ -159,7 +164,8 @@ FznsoStatus fznso_NAME_solver_run(FznsoSolver *solver,
                                   void (*on_message)(void *context,
                                                      FznsoStr scope,
                                                      FznsoValueRef value),
-                                  bool (*should_stop)(void *context));
+                                  bool (*should_stop)(void *context),
+                                  bool final);
 
 /**
  * Get the current value of a statistic from the solver instance.
