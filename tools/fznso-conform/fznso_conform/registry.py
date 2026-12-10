@@ -119,9 +119,10 @@ def _read(path: Path, types_field: str, with_reified: bool) -> dict[str, Entry]:
         out[ident] = Entry(source=path.name, args=args)
         # Every constraint names a reified and a half-reified form, unless the
         # entry marks itself `functional`, one that computes a value rather
-        # than checking a relation. The names follow from the base entry, so
-        # they are derived rather than read.
-        if with_reified and not entry.get("functional", False):
+        # than checking a relation, or `reifiable = false`. The names follow
+        # from the base entry, so they are derived rather than read.
+        reifiable = entry.get("reifiable", True) and not entry.get("functional", False)
+        if with_reified and reifiable:
             for suffix in ("_reif", "_imp"):
                 out[ident + suffix] = Entry(source=path.name, args=args + [REIFYING])
     return out

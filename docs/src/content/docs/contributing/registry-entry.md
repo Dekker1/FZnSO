@@ -31,11 +31,14 @@ Edit the TOML; the pages are generated.
 [[entry]]
 ident      = "all_different"
 args       = ["list of var int: xs"]
-reified    = ["all_different_reif"]           # optional
 summary    = "No value occurs twice in the array."
 definition = '\forall i < j : xs_i \neq xs_j'
 notes      = "Optional. Undefinedness, index conventions, equal-length requirements."
 ```
+
+Mark an entry `functional = true` when one argument is a variable the others determine.
+Mark it `reifiable = false` only when it is not a relation, so that a reified form means nothing.
+Either key stops the `_reif` and `_imp` forms being derived.
 
 Then `just docs` (or `pnpm --dir docs gen`) to regenerate.
 

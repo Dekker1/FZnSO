@@ -65,12 +65,15 @@ const CATEGORIES = {
 /**
  * The `_reif` and `_imp` names an entry also declares.
  *
- * Every constraint names both unless it is functional, so the names are derived
- * rather than listed: a list would be a second copy of the same fact, and the
- * ad-hoc one this replaced had drifted to a quarter of the entries.
+ * Every constraint names both unless it is functional or marks itself
+ * `reifiable = false`, so the names are derived rather than listed: a list
+ * would be a second copy of the same fact, and the ad-hoc one this replaced had
+ * drifted to a quarter of the entries.
  */
 const variantNames = (e) =>
-	e.functional || !e.args ? [] : [`${e.ident}_reif`, `${e.ident}_imp`];
+	e.functional || e.reifiable === false || !e.args
+		? []
+		: [`${e.ident}_reif`, `${e.ident}_imp`];
 
 /**
  * The tokens a filter query is matched against.

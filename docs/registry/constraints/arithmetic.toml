@@ -17,6 +17,7 @@ The relations here also have a **reified** form `_reif` and an **implied** form 
 base arguments followed by a Boolean `r`.
 The operators do not: `int_times` computes a product rather than checking one, and
 [a functional constraint names neither](../../#reified-and-implied-forms).
+Neither does `bool_assume`, which states an assumption rather than a relation.
 """
 
 # ---------------------------------------------------------------------------
@@ -143,6 +144,17 @@ args = ["var bool: a", "var int: b"]
 functional = true
 summary = "Maps a Boolean to 1 when it holds and 0 when it does not."
 definition = 'b = \begin{cases} 1 & \text{if } a \\ 0 & \text{otherwise} \end{cases}'
+
+[[entry]]
+ident = "bool_assume"
+args = ["list of var bool: xs"]
+reifiable = false
+summary = "Every element holds, as an assumption: if no solution exists, the solver may say which elements are to blame."
+definition = '\bigwedge_{i} xs_i'
+notes = """
+If no solution exists, the solver may send a [`core.assumptions`](../../message-scopes/#coreassumptions) message.
+Several `bool_assume` constraints in one model add up.
+"""
 
 # ---------------------------------------------------------------------------
 # Float linear

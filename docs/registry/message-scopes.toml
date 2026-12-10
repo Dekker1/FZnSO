@@ -32,3 +32,8 @@ Bounds improve monotonically over a run, which the [serial callback contract](..
 ident = "core.assumptions"
 type = "list of var bool"
 summary = "A subset of the assumed Boolean decision variables that cannot all hold at once."
+notes = """
+The assumptions are the elements of the model's [`bool_assume`](../constraints/arithmetic/#bool_assume) constraints.
+A solver sends this message only when no solution exists.
+The subset need not be minimal, but each element in it must be one of the assumed elements.
+"""

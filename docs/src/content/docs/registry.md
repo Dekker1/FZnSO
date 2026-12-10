@@ -97,6 +97,8 @@ What decides it is whether that argument is a *variable*.
 `int_count(xs, value, n)` and `int_array_element` are functional; `int_lin_eq` is not, because its `total` is a constant to compare against.
 `bool_lin_eq`'s is a variable — nothing in a Boolean list can absorb an integer total, so it has to name one — which is why two entries that look alike differ here.
 
+An entry that is not a relation, such as [`bool_assume`](constraints/arithmetic/#bool_assume), marks itself `reifiable = false` and names neither form.
+
 ### Optional forms
 
 No type at this boundary [admits a value that is missing](../spec/types-and-values/#value-kinds).
